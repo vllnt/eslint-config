@@ -46,16 +46,6 @@ export function getBasename(filePath) {
 }
 
 /**
- * @param {string} filePath
- * @returns {string}
- */
-export function getBasenameNoExt(filePath) {
-  const base = getBasename(filePath)
-  const dot = base.lastIndexOf('.')
-  return dot === -1 ? base : base.slice(0, dot)
-}
-
-/**
  * @param {import("eslint").Rule.RuleContext} context
  * @returns {string}
  */

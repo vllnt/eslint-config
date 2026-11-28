@@ -3,10 +3,14 @@
  * Files in convex/ must use snake_case naming (underscores, not hyphens).
  * Reports once per file on the Program node.
  *
+ * "In convex/" is decided from the path below the lint working directory, so
+ * folders above it (a checkout inside a folder named convex) do not count.
+ * A declaration file is named by what comes before `.d.ts`.
+ *
  * Exempt: _generated/, uppercase-starting names, non-TS files.
  */
 
-import { getFilename, getBasenameNoExt } from './_utils.js'
+import { getFilename, getBasename } from './_utils.js'
 
 const SNAKE_CASE_RE = /^[a-z][a-z0-9_]*$/
 
@@ -15,7 +19,35 @@ const SNAKE_CASE_RE = /^[a-z][a-z0-9_]*$/
  * @returns {string}
  */
 function suggest(name) {
-  return name.replaceAll('-', '_')
+  return name
+    .replaceAll(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replaceAll('-', '_')
+    .toLowerCase()
+}
+
+/**
+ * The file path below the lint working directory, starting with `/`, or the
+ * whole path when the file is outside it.
+ *
+ * @param {import("eslint").Rule.RuleContext} context
+ * @param {string} filePath
+ * @returns {string}
+ */
+function pathBelowCwd(context, filePath) {
+  // `context.getCwd()` is the ESLint 9 fallback; ESLint 10 only has `context.cwd`.
+  const cwd = (context.cwd ?? context.getCwd?.() ?? '')
+    .replaceAll('\\', '/')
+    .replace(/\/$/, '')
+  return cwd && filePath.startsWith(`${cwd}/`) ? filePath.slice(cwd.length) : filePath
+}
+
+/**
+ * @param {string} fileName
+ * @returns {{ name: string, ext: string }}
+ */
+function splitExtension(fileName) {
+  const ext = fileName.endsWith('.d.ts') ? '.d.ts' : (fileName.match(/\.[^.]+$/)?.[0] ?? '')
+  return { name: fileName.slice(0, fileName.length - ext.length), ext }
 }
 
 /** @type {import("eslint").Rule.RuleModule} */
@@ -37,12 +69,14 @@ const rule = {
 
   create(context) {
     const filePath = getFilename(context)
+    const projectPath = pathBelowCwd(context, filePath)
 
-    if (!filePath.includes('/convex/')) return {}
-    if (filePath.includes('/_generated/')) return {}
+    if (!projectPath.includes('/convex/')) return {}
+    if (projectPath.includes('/_generated/')) return {}
     if (!filePath.endsWith('.ts') && !filePath.endsWith('.mjs')) return {}
 
-    const baseName = getBasenameNoExt(filePath)
+    const fullBasename = getBasename(filePath)
+    const { name: baseName, ext } = splitExtension(fullBasename)
 
     if (
       baseName.length > 0 &&
@@ -56,18 +90,12 @@ const rule = {
 
     return {
       Program(node) {
-        const suggestedName = suggest(baseName)
-        const fullBasename = filePath.split('/').pop() ?? filePath
-        const extMatch = fullBasename.match(/(\.[^.]+)$/)
-        const ext = extMatch ? extMatch[1] : ''
-        const suggestedFull = suggestedName + ext
-
         context.report({
           node,
           messageId: 'notSnakeCase',
           data: {
             filename: fullBasename,
-            suggested: suggestedFull,
+            suggested: suggest(baseName) + ext,
           },
         })
       },
