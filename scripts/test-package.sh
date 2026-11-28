@@ -40,6 +40,11 @@ RELEASE_AGE="$(node -e '
   console.log(match[1]);
 ' "$ROOT/pnpm-workspace.yaml")" \
   || { echo "FAIL  pnpm-workspace.yaml sets no minimumReleaseAge" >&2; exit 1; }
+# The consumer installs with the repository's pnpm: without a packageManager
+# field, Corepack would pick its own default pnpm there.
+PACKAGE_MANAGER="$(node -p 'require(process.argv[1]).packageManager ?? ""' "$ROOT/package.json")"
+[[ "$PACKAGE_MANAGER" == pnpm@* ]] \
+  || { echo "FAIL  package.json sets no pnpm packageManager" >&2; exit 1; }
 
 (cd "$ROOT" && pnpm pack --pack-destination "$WORK" > "$WORK/pack.log" 2>&1) \
   || { echo "FAIL  pnpm pack"; cat "$WORK/pack.log"; exit 1; }
@@ -51,7 +56,8 @@ consumer_check() {
   local label="$1" eslint="$2" consumer="$WORK/consumer"
   rm -rf "$consumer"
   mkdir "$consumer"
-  printf '{ "name": "consumer", "private": true, "type": "module" }\n' > "$consumer/package.json"
+  printf '{ "name": "consumer", "private": true, "type": "module", "packageManager": "%s" }\n' \
+    "$PACKAGE_MANAGER" > "$consumer/package.json"
   # The TypeScript specs are the ones the README Install section uses.
   if ! (cd "$consumer" && pnpm add -D --config.minimum-release-age="$RELEASE_AGE" \
     "$TARBALL" "eslint@$eslint" "prettier@$PRETTIER" \
