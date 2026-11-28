@@ -371,10 +371,10 @@ Every message this package defines: the `no-restricted-syntax` messages in the p
 | `[boundaries]: Please provide element types using the 'boundaries/elements' setting` (printed warning, not a lint error) | `boundaries` without element settings | Add `settings["boundaries/elements"]` ([Enforce architecture boundaries](#enforce-architecture-boundaries)) |
 | `TypeError: context.getSourceCode is not a function` (`write-good-comments`) | `@vllnt/eslint-config` 2.1.x or older on ESLint 10 | Upgrade to 2.2.0 or later |
 | `contextOrFilename.getFilename is not a function` (`eslint-plugin-react`, for example `Error while loading rule 'react/display-name'`) | `@vllnt/eslint-config` 2.1.x or older on ESLint 10, with `react` or `nextjs` | Upgrade to 2.2.0 or later |
-
-## Limits and gotchas
 | `TypeError: Error while loading rule 'unicorn/catch-error-name': Cannot destructure property 'name' of 'options' as it is undefined.` | ESLint 9.0 to 9.14, below the `eslint` peer floor `>=9.38.0` | Upgrade ESLint to 9.38 or later, or to 10 |
 | `SyntaxError: Unexpected token 'with'` | Node.js 20.0 to 20.9, outside `engines.node` | Use Node.js 20.19+, 22.13+ or 24+ |
+
+## Limits and gotchas
 
 - Presets take no options, and every rule is `error`; there are no warnings. Change rules by appending config objects.
 - Every file ESLint lints must be in a `tsconfig.json` or ignored (`projectService: true` applies to every file, `.js` config files included). The declared `typescript` peer range is `>=6.0.2 <6.1` (the TypeScript 6.0 JavaScript API); TypeScript 5 is outside it and untested.
