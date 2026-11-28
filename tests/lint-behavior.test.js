@@ -1,8 +1,9 @@
 // @ts-check
 import { before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import reactPlugin from "eslint-plugin-react";
 
 import { ESLint } from "./eslint.js";
@@ -11,11 +12,8 @@ import { ESLint } from "./eslint.js";
 // behaviour has a fixture that must lint clean and a near-miss that differs in
 // one respect and must still fail with exactly the expected rule.
 
-const LINT_DIR = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "fixtures",
-  "lint",
-);
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const LINT_DIR = join(ROOT, "tests", "fixtures", "lint");
 
 const NAMING = "@typescript-eslint/naming-convention";
 const RESTRICTED = "no-restricted-syntax";
@@ -33,17 +31,51 @@ async function compose(...names) {
   return parts;
 }
 
-/** @param {string[]} names @param {string[]} patterns */
-async function lintFixtures(names, patterns) {
+/**
+ * The first js block under a README heading, as the config array it exports.
+ * Package imports point at this checkout's files, through package.json exports.
+ *
+ * @param {string} heading
+ * @returns {Promise<import("eslint").Linter.Config[]>}
+ */
+async function readmeExample(heading) {
+  const readme = readFileSync(join(ROOT, "README.md"), "utf8");
+  const start = readme.indexOf(`\n### ${heading}\n`);
+  assert.ok(start !== -1, `README has no "${heading}" section`);
+  const block = /```js\n([\s\S]*?)```/.exec(readme.slice(start));
+  assert.ok(block, `README "${heading}" has no js example`);
+  const pkg = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+  const code = block[1].replaceAll(
+    /from "(@vllnt\/eslint-config(?:\/[\w-]+)?)"/g,
+    (_, /** @type {string} */ spec) =>
+      `from "${pathToFileURL(join(ROOT, pkg.exports[`.${spec.slice(pkg.name.length)}`])).href}"`,
+  );
+  return (await import(`data:text/javascript,${encodeURIComponent(code)}`)).default;
+}
+
+/**
+ * Lints from `dir` (relative to tests/fixtures/lint), as `eslint` run in that
+ * directory would; result keys stay relative to tests/fixtures/lint.
+ *
+ * @param {import("eslint").Linter.Config[]} config
+ * @param {string[]} patterns
+ * @param {string} [dir]
+ */
+async function lintWith(config, patterns, dir = ".") {
   const eslint = new ESLint({
-    cwd: LINT_DIR,
+    cwd: join(LINT_DIR, dir),
     overrideConfigFile: true,
-    overrideConfig: await compose(...names),
+    overrideConfig: config,
   });
   const results = await eslint.lintFiles(patterns);
   return new Map(
     results.map((r) => [relative(LINT_DIR, r.filePath), r.messages]),
   );
+}
+
+/** @param {string[]} names @param {string[]} patterns */
+async function lintFixtures(names, patterns) {
+  return lintWith(await compose(...names), patterns);
 }
 
 /** @param {import("eslint").Linter.LintMessage} message */
@@ -63,6 +95,11 @@ function assertClean(results, file) {
     [],
     `${file} should lint clean`,
   );
+}
+
+/** @param {Results} results @param {string} file @param {string[]} expected */
+function assertMessages(results, file, expected) {
+  assert.deepEqual(messagesFor(results, file).map(describeMessage), expected);
 }
 
 /** @param {Results} results @param {string} file @param {string[]} expected */
@@ -177,6 +214,16 @@ describe("nextjs: route handlers accept Next.js conventions narrowly", () => {
   it("keeps functional/no-loop-statements on for route handlers", () => {
     assertRules(results, "fail/app/loops/route.ts", [LOOPS]);
   });
+
+  it("app/api route: an exported arrow GET passes the export allowlist", () => {
+    assertClean(results, "pass/app/api/arrow-get/route.ts");
+  });
+
+  it("app/api route: an exported arrow helper fails the export allowlist", () => {
+    assertMessages(results, "fail/app/api/arrow-helper/route.ts", [
+      `${RESTRICTED}: Only the HTTP method handlers (GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS) and generateStaticParams may be exported as functions from route.ts`,
+    ]);
+  });
 });
 
 describe("nextjs: the method-name exemption covers the right route files", () => {
@@ -227,6 +274,140 @@ describe("base: keys that require quotes are accepted, other keys are not", () =
       assertRules(results, "fail/lib/snake-key.ts", [NAMING]);
     });
   }
+});
+
+describe("base: no enum and no `| undefined` unions on properties", () => {
+  /** @type {Results} */
+  let results;
+  before(async () => {
+    results = await lintFixtures(
+      ["base"],
+      [
+        "pass/lib/optional-property.ts",
+        "fail/lib/enum-color.ts",
+        "fail/lib/optional-undefined.ts",
+        "fail/lib/required-undefined.ts",
+      ],
+    );
+  });
+
+  it("an optional property without `| undefined` passes", () => {
+    assertClean(results, "pass/lib/optional-property.ts");
+  });
+
+  it("an enum fails with Prefer union type", () => {
+    assertMessages(results, "fail/lib/enum-color.ts", [
+      `${RESTRICTED}: Prefer union type`,
+    ]);
+  });
+
+  it("an optional property with `| undefined` fails", () => {
+    assertMessages(results, "fail/lib/optional-undefined.ts", [
+      `${RESTRICTED}: Optional properties already include undefined; drop the union and prefer \`?:\`.`,
+    ]);
+  });
+
+  it("a required property with `| undefined` fails", () => {
+    assertMessages(results, "fail/lib/required-undefined.ts", [
+      `${RESTRICTED}: Use optional properties instead of unions with \`undefined\` (e.g. \`email?: string\`).`,
+    ]);
+  });
+});
+
+describe("README Change a rule: the appended object raises the function length limit", () => {
+  it("a 40-line function passes with max 50 and fails under nodejs alone", async () => {
+    const file = "pass/lib/forty-line-function.ts";
+    assertClean(await lintWith(await readmeExample("Change a rule"), [file]), file);
+    assertRules(await lintFixtures(["nodejs"], [file]), file, [MAX_LINES]);
+  });
+
+  it("a function over 50 lines still fails with max 50", async () => {
+    const file = "fail/lib/fifty-line-function.ts";
+    const results = await lintWith(await readmeExample("Change a rule"), [file]);
+    assertRules(results, file, [MAX_LINES]);
+  });
+});
+
+describe("convex: the preset through real ESLint, after base", () => {
+  // Linted from pass/ and fail/, so `convex/` is a top-level folder as in an app.
+  /** @type {Results} */
+  let pass;
+  /** @type {Results} */
+  let fail;
+  before(async () => {
+    const config = await compose("base", "convex");
+    pass = await lintWith(config, ["convex/**/*.ts"], "pass");
+    fail = await lintWith(config, ["convex/**/*.ts"], "fail");
+  });
+
+  it("a query with args and returns validators in queries.ts passes", () => {
+    assertClean(pass, "pass/convex/queries.ts");
+  });
+
+  it("the same query in helpers.ts fails the convex-rules file rules", () => {
+    assertRules(fail, "fail/convex/helpers.ts", [
+      "convex-rules/namespace-separation",
+      "convex-rules/standard-filenames",
+    ]);
+  });
+
+  it("a query without an args validator fails @convex-dev/require-args-validator", () => {
+    assertRules(fail, "fail/convex/queries.ts", ["@convex-dev/require-args-validator"]);
+  });
+
+  it("convex/_generated/** and *.test.ts are excluded from the Convex rules", () => {
+    assertClean(pass, "pass/convex/_generated/api.ts");
+    assertClean(pass, "pass/convex/math.test.ts");
+  });
+
+  it("the same code elsewhere in convex/ fails explicit-module-boundary-types", () => {
+    assertRules(fail, "fail/convex/math.ts", [
+      "@typescript-eslint/explicit-module-boundary-types",
+    ]);
+  });
+});
+
+describe("README Lint a Convex backend: the example's overrides take effect", () => {
+  const FILE = "pass/convex/node_actions.ts";
+
+  it("node_actions.ts with handler (ctx, args) passes with the example", async () => {
+    const results = await lintWith(
+      await readmeExample("Lint a Convex backend"),
+      ["convex/**/*.ts"],
+      "pass",
+    );
+    assertClean(results, FILE);
+    assert.ok(!results.has("pass/convex/_generated/api.ts"), "convex/_generated/ should be ignored");
+  });
+
+  it("control: base and convex alone fail it on the file name and on args", async () => {
+    const results = await lintWith(await compose("base", "convex"), ["convex/**/*.ts"], "pass");
+    assertRules(results, FILE, ["unicorn/filename-case", "unicorn/prevent-abbreviations"]);
+  });
+});
+
+describe("README Enforce architecture boundaries: feature to feature fails, feature to shared passes", () => {
+  it("cart importing shared/money passes", async () => {
+    const results = await lintWith(
+      await readmeExample("Enforce architecture boundaries"),
+      ["src/**/*.ts"],
+      "pass",
+    );
+    assertClean(results, "pass/src/features/cart/index.ts");
+    assertClean(results, "pass/src/shared/money/index.ts");
+  });
+
+  it("cart importing another feature fails boundaries/element-types", async () => {
+    const results = await lintWith(
+      await readmeExample("Enforce architecture boundaries"),
+      ["src/**/*.ts"],
+      "fail",
+    );
+    assertMessages(results, "fail/src/features/cart/index.ts", [
+      "boundaries/element-types: No rule allowing this dependency was found. File is of type 'feature'. Dependency is of type 'feature'",
+    ]);
+    assertClean(results, "fail/src/features/billing/index.ts");
+  });
 });
 
 describe("playwright: relaxes only what Playwright idioms need", () => {

@@ -1,7 +1,16 @@
 // @ts-check
-import { RuleTester } from "./eslint.js";
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+
+import { Linter, RuleTester } from "./eslint.js";
 
 import plugin from "../flat/convex-plugin.js";
+
+// Report each RuleTester case as its own node:test test instead of stopping at
+// the first failing case.
+RuleTester.describe = describe;
+RuleTester.it = it;
+RuleTester.itOnly = it.only;
 
 const tester = new RuleTester();
 const rules = plugin.rules;
@@ -71,6 +80,8 @@ tester.run("snake-case-filenames", rules["snake-case-filenames"], {
     { code: "1;", filename: at("_generated/Bad-Name.ts") },
     { code: "1;", filename: at("styles.css") },
     { code: "1;", filename: at("PascalCase.ts") },
+    // A declaration file is named by what comes before `.d.ts`.
+    { code: "1;", filename: at("types.d.ts") },
   ],
   invalid: [
     {
@@ -80,10 +91,69 @@ tester.run("snake-case-filenames", rules["snake-case-filenames"], {
     },
     {
       code: "1;",
+      filename: at("myTypes.d.ts"),
+      errors: [
+        {
+          message:
+            'File "myTypes.d.ts" must use snake_case naming in convex/. Rename to "my_types.d.ts".',
+        },
+      ],
+    },
+    {
+      code: "1;",
+      filename: at("myFile.ts"),
+      errors: [
+        {
+          message:
+            'File "myFile.ts" must use snake_case naming in convex/. Rename to "my_file.ts".',
+        },
+      ],
+    },
+    {
+      code: "1;",
+      filename: at("getHTTPData.ts"),
+      errors: [
+        {
+          message:
+            'File "getHTTPData.ts" must use snake_case naming in convex/. Rename to "get_http_data.ts".',
+        },
+      ],
+    },
+    {
+      code: "1;",
       filename: "C:\\app\\convex\\kebab-case.ts",
       errors: [{ messageId: "notSnakeCase" }],
     },
   ],
+});
+
+// RuleTester has no cwd option, so these cases run the rule through Linter with
+// a working directory that sits inside a folder named `convex`.
+describe("snake-case-filenames: under convex/ means relative to the working directory", () => {
+  const cwd = "/srv/convex/app";
+  const linter = new Linter({ cwd });
+  /** @type {import("eslint").Linter.Config[]} */
+  const config = [
+    {
+      files: ["**/*.ts"],
+      plugins: { "convex-rules": plugin },
+      rules: { "convex-rules/snake-case-filenames": "error" },
+    },
+  ];
+  const lint = (/** @type {string} */ file) =>
+    linter
+      .verify("1;", config, `${cwd}/${file}`)
+      .map(({ ruleId }) => ruleId ?? "fatal");
+
+  it("does not check src/component/ when a folder above the working directory is named convex", () => {
+    assert.deepEqual(lint("src/component/myFile.ts"), []);
+  });
+
+  for (const file of ["convex/myFile.ts", "packages/x/convex/myFile.ts"]) {
+    it(`still checks ${file}`, () => {
+      assert.deepEqual(lint(file), ["convex-rules/snake-case-filenames"]);
+    });
+  }
 });
 
 tester.run("no-bare-v-any", rules["no-bare-v-any"], {

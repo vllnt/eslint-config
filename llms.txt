@@ -2,12 +2,13 @@
 
 > ESLint flat config presets for TypeScript, React, Next.js, Node.js, Convex, Turborepo and Playwright, with type-aware rules and Prettier, all at error.
 
-Version 2 declares the peers ESLint >=9 (tested on 9 and 10), Prettier >=3 and TypeScript
+Version 2 declares the peers ESLint >=9.38.0 (tested on 9 and 10), Prettier >=3 and TypeScript
 `>=6.0.2 <6.1`, the TypeScript 6 JavaScript API, installed as
 `typescript@npm:@typescript/typescript6@^6.0.2`. Use `@typescript/native@npm:typescript@^7.0.2`
 alongside it for the TypeScript 7 compiler. TypeScript 5 is outside the `typescript` peer
-range and untested. Every plugin is a dependency of the package. Stable
-releases use the npm `latest` tag; `canary` builds are moving prereleases.
+range and untested. Node.js must be `^20.19.0 || ^22.13.0 || >=24`. Every plugin is a
+dependency of the package. Stable releases use the npm `latest` tag; `canary` builds are
+moving prereleases.
 
 ## For coding agents
 
@@ -17,7 +18,7 @@ Read them before writing or changing an ESLint config that uses this package.
 
 ## When to use
 
-- Use it for a TypeScript project on ESLint 9 or 10 flat config that wants type-aware
+- Use it for a TypeScript project on ESLint 9.38+ or 10 flat config that wants type-aware
   `typescript-eslint` rules, Prettier and import sorting as errors, in React, Next.js,
   Node.js or Convex code, optionally with Turborepo, Playwright or boundaries rules.
 - Do not use it when you need warnings or per-preset options (presets take no options;
@@ -50,10 +51,11 @@ import { nextjs } from "@vllnt/eslint-config/nextjs";
 export default [{ ignores: ["eslint.config.js"] }, ...nextjs];
 ```
 
-The presets turn on `projectService` for every file ESLint lints, `.js` config files
-included, so every linted file must be in a `tsconfig.json` or ignored. Without the
-`ignores` entry, `eslint .` fails with `Parsing error: .../eslint.config.js was not found
-by the project service`.
+The config file is an ES module: set `"type": "module"` in `package.json`, or name it
+`eslint.config.mjs` and ignore that name instead. The presets turn on `projectService`
+for every file ESLint lints, `.js` config files included, so every linted file must be
+in a `tsconfig.json` or ignored. Without the `ignores` entry, `eslint .` fails with
+`Parsing error: .../eslint.config.js was not found by the project service`.
 
 ## Errors and limits
 

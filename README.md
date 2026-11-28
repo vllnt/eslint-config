@@ -12,7 +12,7 @@ Every export is listed under [API](#api); every message this package defines (it
 
 Use it when:
 
-- You lint a TypeScript project with ESLint 9 or 10 flat config (`eslint.config.js`) and want type-aware `typescript-eslint` rules, Prettier formatting and import sorting reported as errors.
+- You lint a TypeScript project with ESLint 9.38 or later, or ESLint 10, flat config (`eslint.config.js`) and want type-aware `typescript-eslint` rules, Prettier formatting and import sorting reported as errors.
 - The project is React, Next.js (App Router), Node.js or Convex, optionally with Turborepo, Playwright e2e tests or architecture boundaries.
 - You want one dev dependency that brings every plugin; you do not install the plugins yourself.
 
@@ -28,7 +28,7 @@ Do not use it when:
 pnpm add -D @vllnt/eslint-config@^2 @typescript/native@npm:typescript@^7.0.2 eslint@^10 prettier typescript@npm:@typescript/typescript6@^6.0.2
 ```
 
-`tsc` runs TypeScript 7 (`@typescript/native`), while type-aware linting imports the TypeScript 6 JavaScript API through the `typescript` package. ESLint 9 works too (`eslint@^9`). Stable releases use the npm `latest` tag; `@canary` is a moving prerelease.
+`tsc` runs TypeScript 7 (`@typescript/native`), while type-aware linting imports the TypeScript 6 JavaScript API through the `typescript` package. ESLint 9 works too, from 9.38.0 (`eslint@^9.38.0`). Stable releases use the npm `latest` tag; `@canary` is a moving prerelease.
 
 ## Quick start
 
@@ -39,7 +39,7 @@ import { nextjs } from "@vllnt/eslint-config/nextjs";
 export default [{ ignores: ["eslint.config.js"] }, ...nextjs];
 ```
 
-Run `pnpm exec eslint .` in a project whose `tsconfig.json` includes its source files. The presets turn on `projectService` (type-aware linting) for every file ESLint lints, `.js` config files included, so every linted file must be in a `tsconfig.json` or ignored. Without the `ignores` entry, `eslint .` fails with `Parsing error: .../eslint.config.js was not found by the project service`. Ignore other `.js` config files (`prettier.config.js`, `next.config.js`) the same way, or include them in a `tsconfig.json` with `allowJs`.
+The config file is an ES module: set `"type": "module"` in `package.json`, or name the file `eslint.config.mjs` and ignore that name instead. Run `pnpm exec eslint .` in a project whose `tsconfig.json` includes its source files. The presets turn on `projectService` (type-aware linting) for every file ESLint lints, `.js` config files included, so every linted file must be in a `tsconfig.json` or ignored. Without the `ignores` entry, `eslint .` fails with `Parsing error: .../eslint.config.js was not found by the project service`. Ignore other `.js` config files (`prettier.config.js`, `next.config.js`) the same way, or include them in a `tsconfig.json` with `allowJs`.
 
 ## API
 
@@ -236,7 +236,7 @@ import { base } from "@vllnt/eslint-config";
 import { convex } from "@vllnt/eslint-config/convex";
 
 export default [
-  { ignores: ["eslint.config.js"] },
+  { ignores: ["eslint.config.js", "convex/_generated/**"] },
   ...base,
   ...convex,
   {
@@ -277,6 +277,8 @@ export default [
   },
 ];
 ```
+
+Convex excludes `convex/_generated/` from its `tsconfig.json` and starts each generated file with `/* eslint-disable */`, so without the ignore `eslint .` reports `was not found by the project service` and `unicorn/no-abusive-eslint-disable` there.
 
 `base` (and every language preset) applies `unicorn/filename-case`, which wants kebab-case, to Convex files too, so the snake_case names the layout above expects (`node_actions.ts`, `internal_mutations.ts`) fail it; the first object turns it off under `convex/`, where `convex-rules/snake-case-filenames` checks names instead.
 
@@ -358,7 +360,7 @@ Every message this package defines: the `no-restricted-syntax` messages in the p
 | `Only the HTTP method handlers (GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS) and generateStaticParams may be exported as functions from route.ts` (`no-restricted-syntax`, `nextjs`) | Another exported function in `app/api/**/route.*` | Move the helper to another module, or do not export it |
 | `wrongFilename` (`convex-rules/standard-filenames`): `Convex <factoryType>() exports must be in a standard-named file (queries.ts, mutations.ts, actions.ts, internal_mutations.ts, or node_actions.ts). Found in "<filename>".` | A Convex factory (`query`, `mutation`, `action` or an internal variant) exported from a file with another name | Move it to the matching file |
 | `wrongNamespace` (`convex-rules/namespace-separation`): `<factoryType>() exports must be in <expectedFile>, not "<actualFile>". Move this function to the correct file.` | A factory of one kind in another kind's file, such as `query()` in `mutations.ts` | Move it to its own file |
-| `notSnakeCase` (`convex-rules/snake-case-filenames`): `File "<filename>" must use snake_case naming in convex/. Rename to "<suggested>".` | A `.ts` file in `convex/` whose name is not `snake_case` | Rename it to `snake_case` yourself (`myFile.ts` to `my_file.ts`). The suggested name only replaces hyphens, so for `myFile.ts` it suggests `myFile.ts` |
+| `notSnakeCase` (`convex-rules/snake-case-filenames`): `File "<filename>" must use snake_case naming in convex/. Rename to "<suggested>".` | A `.ts` file in `convex/` whose name is not `snake_case`; a `.d.ts` file is named by the part before `.d.ts` | Rename it to the suggested name (`myFile.ts` to `my_file.ts`, `my-types.d.ts` to `my_types.d.ts`) |
 | `noBareVAny` (`convex-rules/no-bare-v-any`): `Bare v.any() is not allowed. Define a named alias in a validators.ts file instead.` | `v.any()` outside `validators.ts` | Define a named alias in `validators.ts` and import it |
 | `missingReturns` (`convex-rules/require-returns-validator`): `` Convex <factoryType>() must have a `returns` validator. Add `returns: v.null()` or the appropriate validator. `` | A Convex function without a `returns` validator | Add a `returns` validator to the function config |
 | `noQueryInLoop` (`convex-rules/no-query-in-loop`): `Database query/get inside a loop creates N+1 performance issues. Use Promise.all() with .map() for batch fetching.` | `ctx.db.query`, `ctx.db.get` or `ctx.runQuery` inside a loop | Batch the reads, for example one indexed query or `Promise.all` over the ids |
@@ -368,13 +370,15 @@ Every message this package defines: the `no-restricted-syntax` messages in the p
 | `A configuration object specifies rule "@typescript-eslint/naming-convention", but could not find plugin "@typescript-eslint".` (the `eslint` CLI; the Node.js API throws `Key "rules": Key "@typescript-eslint/naming-convention": Could not find plugin "@typescript-eslint" in configuration.`) | `playwright` used without a language preset; `turbo`, `boundaries`, `ignores` and `convex` load on their own | Spread a language preset first: `[...nextjs, ...playwright]` |
 | `Cannot redefine plugin "<name>"` | Your config registers a different object for a plugin the preset already registers, such as a copy wrapped with `fixupPluginRules` | Register the same import as the preset, or drop your registration and only set rules |
 | `` Pages directory cannot be found at <root>/pages or <root>/src/pages. If using a custom path, please configure with the `no-html-link-for-pages` rule in your eslint config file. `` (printed warning from `@next/next/no-html-link-for-pages`, not a lint error) | `nextjs` run from a directory (`<root>`, the working directory by default) that has none of `pages/`, `src/pages/`, `app/` and `src/app/`, such as a monorepo root whose app lives in `apps/web/` | Point the Next.js plugin at the app: `{ settings: { next: { rootDir: "apps/web/" } } }` after the preset |
-| `[boundaries]: Please provide element types using the 'boundaries/elements' setting` (printed warning, not a lint error) | `boundaries` without element settings | Add `settings["boundaries/elements"]` ([Enforce architecture boundaries](#enforce-architecture-boundaries)) |
+| `[boundaries]: Please provide element types using the 'boundaries/elements' setting` (printed warning on stdout, not a lint error, so it also lands in `-f json` output) | `boundaries` without element settings | Add `settings["boundaries/elements"]` ([Enforce architecture boundaries](#enforce-architecture-boundaries)) |
 | `TypeError: context.getSourceCode is not a function` (`write-good-comments`) | `@vllnt/eslint-config` 2.1.x or older on ESLint 10 | Upgrade to 2.2.0 or later |
 | `contextOrFilename.getFilename is not a function` (`eslint-plugin-react`, for example `Error while loading rule 'react/display-name'`) | `@vllnt/eslint-config` 2.1.x or older on ESLint 10, with `react` or `nextjs` | Upgrade to 2.2.0 or later |
+| `TypeError: Error while loading rule 'unicorn/catch-error-name': Cannot destructure property 'name' of 'options' as it is undefined.` | ESLint 9.0 to 9.14, below the `eslint` peer floor `>=9.38.0` | Upgrade ESLint to 9.38 or later, or to 10 |
+| `SyntaxError: Unexpected token 'with'` | Node.js 20.0 to 20.9, outside `engines.node` | Use Node.js 20.19+, 22.13+ or 24+ |
 
 ## Limits and gotchas
 
-- Presets take no options, and every rule is `error`; there are no warnings. Change rules by appending config objects.
+- Presets take no options, and no rule is set to `warn`. Change rules by appending config objects. Two warnings still come from elsewhere: ESLint's own `Unused eslint-disable directive` (its `reportUnusedDisableDirectives` default), and eslint-plugin-react's printed `React version was set to "detect" … but the "react" package is not installed` with `react` or `nextjs` in a project without `react`.
 - Every file ESLint lints must be in a `tsconfig.json` or ignored (`projectService: true` applies to every file, `.js` config files included). The declared `typescript` peer range is `>=6.0.2 <6.1` (the TypeScript 6.0 JavaScript API); TypeScript 5 is outside it and untested.
 - `@convex-dev/eslint-plugin` 5.0.1 depends on `typescript@^5.9.2`, and the `typescript` peer is optional, so a missing TypeScript 6 install does not warn. With a hoisted `node_modules` (npm, or pnpm with `node-linker=hoisted`), that TypeScript 5.9 can sit at `node_modules/typescript`, and type-aware linting then runs on it without an error. Install the `typescript` alias from [Install](#install).
 - `turbo`, `boundaries`, `playwright` and `ignores` are additions, not language presets. Only `playwright` fails on its own; spread it after a language preset.
@@ -382,7 +386,7 @@ Every message this package defines: the `no-restricted-syntax` messages in the p
 - In `react` and `nextjs`, `.tsx` and `*.decorator.ts` files check only function names, and `nodejs` does the same for `*.decorator.ts`; variables, types and properties there are not checked. `base` applies the full naming rule everywhere.
 - Under Next.js `app/api/**/route.*`, the naming rule is off and the enum and `| undefined` bans do not apply.
 - css-modules is registered but no rule is on.
-- `convex-rules/snake-case-filenames` checks only files under `convex/`, not `src/component/`.
+- `convex-rules/snake-case-filenames` checks only files under `convex/` (a folder below the directory ESLint runs in), not `src/component/`.
 - The four gaps above stay as they are in version 2, because closing them would fail code that lints clean today; they are tracked for 3.0.0 in [#31](https://github.com/vllnt/eslint-config/issues/31).
 - `unicorn/prevent-abbreviations` (from every language preset) reports the `args` parameter of Convex's usual `handler: async (ctx, args)`. Allow it under `convex/`, as in [Lint a Convex backend](#lint-a-convex-backend); the override must repeat the base options, because ESLint replaces rule options instead of merging them.
 - `unicorn/filename-case` (kebab-case, from every language preset) and `convex-rules/snake-case-filenames` disagree: `node_actions.ts` and `internal_mutations.ts` fail the first. Turn `unicorn/filename-case` off under `convex/`, as in [Lint a Convex backend](#lint-a-convex-backend).
@@ -392,11 +396,11 @@ Every message this package defines: the `no-restricted-syntax` messages in the p
 
 | Package | Range | Notes |
 | --- | --- | --- |
-| `eslint` | `>=9` | Tested on 9 and 10; later majors are untested. On 10, `eslint-plugin-react` 7.37.5 and `eslint-plugin-jsx-a11y` 6.10.2 print a peer warning because their own ranges stop at 9 |
+| `eslint` | `>=9.38.0` | The highest floor among the bundled plugins: `eslint-plugin-unicorn` 65.0.1 declares `>=9.38.0`, and ESLint 9.0 to 9.14 fail to load `unicorn/catch-error-name`. Tested on 9 and 10; later majors are untested. On 10, `eslint-plugin-react` 7.37.5 and `eslint-plugin-jsx-a11y` 6.10.2 print a peer warning because their own ranges stop at 9 |
 | `prettier` | `>=3` | Required |
 | `typescript` | `>=6.0.2 <6.1` | The TypeScript 6 JavaScript API (`npm:@typescript/typescript6`). Loaded when you import the root entry or `base`, `react`, `nextjs`, `nodejs` or `convex`; not when you import only `turbo`, `boundaries`, `playwright` or `ignores`. TypeScript 5 is outside this range and untested; see [Limits and gotchas](#limits-and-gotchas) for how 5.9 can load anyway |
 | `@typescript/native` | `npm:typescript@^7.0.2` | Optional: the TypeScript 7 compiler for `tsc`. The install prints a third peer warning: `@typescript-eslint/typescript-estree` 8.73.0 declares an optional `@typescript/native` peer of `npm:typescript@>=7.1.0-dev.20261009.1 \|\| >=7.1.0-beta <7.1.0-dev`. It is harmless: typescript-estree loads `@typescript/native` only for its experimental `tsgo` backend (`TYPESCRIPT_ESLINT_EXPERIMENTAL_BACKEND=tsgo` or `projectService.EXPERIMENTAL_backend`), which the presets do not turn on |
-| Node.js | `>=20` | CI runs Node 22 and 24. `@eslint/compat` declares `^20.19.0 \|\| ^22.13.0 \|\| >=24` |
+| Node.js | `^20.19.0 \|\| ^22.13.0 \|\| >=24` | The range `@eslint/compat` 2.1.1 and ESLint 10 declare; Node 20.0 to 20.9 cannot parse the import attributes in `eslint-plugin-unicorn`. CI runs Node 22 and 24 |
 
 Every plugin is a dependency of this package; do not install them separately. ESM only (`"type": "module"`), with TypeScript declarations for every entry point.
 
