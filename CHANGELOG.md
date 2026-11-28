@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
   - A consumer install still gets `handlebars` 4.7.8 through `eslint-plugin-boundaries` 5 (critical advisories; fixed from Boundaries 7.2.1, #31), `deepmerge-ts` 7 through `eslint-plugin-functional` 10.0.1 (GHSA-ggr8-5vv4-36mx) and `minimatch` 10 through `@convex-dev/eslint-plugin` (GHSA-g3hv-75wg-m249). This repository's `pnpm audit` is clean only through pnpm overrides, which do not reach consumers. The packages run only inside ESLint; whether lint input can reach the vulnerable code is not verified.
   - Held majors: `@eslint/js` 10 (drops ESLint 9), `eslint-plugin-unicorn` 66 to 80 (need ESLint >= 10.4) and `eslint-plugin-boundaries` 6 and 7 (change what the preset reports, #31).
 - Internal: CI privacy and tarball checks, packed-package tests on pull requests and publishes, and more ESLint 9/10 and docs tests. Canary versions now sort above the current stable, and the published `package.json` no longer carries the `pnpm` minimum release age keys. CI and publish set up pnpm through Corepack instead of an outside action, and the packed-package test runs as its own job next to the other tests (every publish still waits for both); the privacy guard's GitHub actions are pinned to commits.
+- Internal: a smoke test fails when a shipped config sets a rule to `warn`.
 
 ### Fixed
 

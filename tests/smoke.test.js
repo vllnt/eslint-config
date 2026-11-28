@@ -97,6 +97,42 @@ describe("config shape: presets with rules have valid rule values", () => {
   }
 });
 
+describe("config shape: no shipped rule is set to warn", () => {
+  // AGENTS.md: all rules enforce "error". Walk every package.json export (the barrel
+  // and each subpath), so a new export is covered without editing PRESETS.
+  /** @type {{ exports: Record<string, string> }} */
+  const pkg = JSON.parse(
+    readFileSync(join(__dirname, "..", "package.json"), "utf8"),
+  );
+
+  for (const [subpath, target] of Object.entries(pkg.exports)) {
+    if (!target.endsWith(".js")) continue;
+    it(`${subpath} sets no rule to "warn"`, async () => {
+      /** @type {Record<string, any>} */
+      const mod = await import(`../${target}`);
+      const found = [];
+      const configs = Object.entries(mod).filter(
+        ([name, config], _, all) =>
+          Array.isArray(config) &&
+          !(name === "default" && all.some(([n, c]) => n !== name && c === config)),
+      );
+      for (const [name, config] of configs) {
+        for (const entry of config.flat(Infinity)) {
+          for (const [rule, value] of Object.entries(entry?.rules ?? {})) {
+            const severity = Array.isArray(value) ? value[0] : value;
+            if (severity === "warn" || severity === 1) {
+              found.push(
+                `${name}: "${rule}" is ${JSON.stringify(severity)}; AGENTS.md requires "error" (or "off")`,
+              );
+            }
+          }
+        }
+      }
+      assert.deepEqual(found, []);
+    });
+  }
+});
+
 describe("config shape: plugin entries register plugin objects", () => {
   for (const { subpath, name } of PRESETS) {
     it(`${subpath} plugins are objects with rules`, async () => {
