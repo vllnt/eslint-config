@@ -12,7 +12,7 @@ Every export is listed under [API](#api); every message this package defines (it
 
 Use it when:
 
-- You lint a TypeScript project with ESLint 9 or 10 flat config (`eslint.config.js`) and want type-aware `typescript-eslint` rules, Prettier formatting and import sorting reported as errors.
+- You lint a TypeScript project with ESLint 9.38 or later, or ESLint 10, flat config (`eslint.config.js`) and want type-aware `typescript-eslint` rules, Prettier formatting and import sorting reported as errors.
 - The project is React, Next.js (App Router), Node.js or Convex, optionally with Turborepo, Playwright e2e tests or architecture boundaries.
 - You want one dev dependency that brings every plugin; you do not install the plugins yourself.
 
@@ -28,7 +28,7 @@ Do not use it when:
 pnpm add -D @vllnt/eslint-config@^2 @typescript/native@npm:typescript@^7.0.2 eslint@^10 prettier typescript@npm:@typescript/typescript6@^6.0.2
 ```
 
-`tsc` runs TypeScript 7 (`@typescript/native`), while type-aware linting imports the TypeScript 6 JavaScript API through the `typescript` package. ESLint 9 works too (`eslint@^9`). Stable releases use the npm `latest` tag; `@canary` is a moving prerelease.
+`tsc` runs TypeScript 7 (`@typescript/native`), while type-aware linting imports the TypeScript 6 JavaScript API through the `typescript` package. ESLint 9 works too, from 9.38.0 (`eslint@^9.38.0`). Stable releases use the npm `latest` tag; `@canary` is a moving prerelease.
 
 ## Quick start
 
@@ -373,6 +373,8 @@ Every message this package defines: the `no-restricted-syntax` messages in the p
 | `contextOrFilename.getFilename is not a function` (`eslint-plugin-react`, for example `Error while loading rule 'react/display-name'`) | `@vllnt/eslint-config` 2.1.x or older on ESLint 10, with `react` or `nextjs` | Upgrade to 2.2.0 or later |
 
 ## Limits and gotchas
+| `TypeError: Error while loading rule 'unicorn/catch-error-name': Cannot destructure property 'name' of 'options' as it is undefined.` | ESLint 9.0 to 9.14, below the `eslint` peer floor `>=9.38.0` | Upgrade ESLint to 9.38 or later, or to 10 |
+| `SyntaxError: Unexpected token 'with'` | Node.js 20.0 to 20.9, outside `engines.node` | Use Node.js 20.19+, 22.13+ or 24+ |
 
 - Presets take no options, and every rule is `error`; there are no warnings. Change rules by appending config objects.
 - Every file ESLint lints must be in a `tsconfig.json` or ignored (`projectService: true` applies to every file, `.js` config files included). The declared `typescript` peer range is `>=6.0.2 <6.1` (the TypeScript 6.0 JavaScript API); TypeScript 5 is outside it and untested.
@@ -392,11 +394,11 @@ Every message this package defines: the `no-restricted-syntax` messages in the p
 
 | Package | Range | Notes |
 | --- | --- | --- |
-| `eslint` | `>=9` | Tested on 9 and 10; later majors are untested. On 10, `eslint-plugin-react` 7.37.5 and `eslint-plugin-jsx-a11y` 6.10.2 print a peer warning because their own ranges stop at 9 |
+| `eslint` | `>=9.38.0` | The highest floor among the bundled plugins: `eslint-plugin-unicorn` 65.0.1 declares `>=9.38.0`, and ESLint 9.0 to 9.14 fail to load `unicorn/catch-error-name`. Tested on 9 and 10; later majors are untested. On 10, `eslint-plugin-react` 7.37.5 and `eslint-plugin-jsx-a11y` 6.10.2 print a peer warning because their own ranges stop at 9 |
 | `prettier` | `>=3` | Required |
 | `typescript` | `>=6.0.2 <6.1` | The TypeScript 6 JavaScript API (`npm:@typescript/typescript6`). Loaded when you import the root entry or `base`, `react`, `nextjs`, `nodejs` or `convex`; not when you import only `turbo`, `boundaries`, `playwright` or `ignores`. TypeScript 5 is outside this range and untested; see [Limits and gotchas](#limits-and-gotchas) for how 5.9 can load anyway |
 | `@typescript/native` | `npm:typescript@^7.0.2` | Optional: the TypeScript 7 compiler for `tsc`. The install prints a third peer warning: `@typescript-eslint/typescript-estree` 8.73.0 declares an optional `@typescript/native` peer of `npm:typescript@>=7.1.0-dev.20261009.1 \|\| >=7.1.0-beta <7.1.0-dev`. It is harmless: typescript-estree loads `@typescript/native` only for its experimental `tsgo` backend (`TYPESCRIPT_ESLINT_EXPERIMENTAL_BACKEND=tsgo` or `projectService.EXPERIMENTAL_backend`), which the presets do not turn on |
-| Node.js | `>=20` | CI runs Node 22 and 24. `@eslint/compat` declares `^20.19.0 \|\| ^22.13.0 \|\| >=24` |
+| Node.js | `^20.19.0 \|\| ^22.13.0 \|\| >=24` | The range `@eslint/compat` 2.1.1 and ESLint 10 declare; Node 20.0 to 20.9 cannot parse the import attributes in `eslint-plugin-unicorn`. CI runs Node 22 and 24 |
 
 Every plugin is a dependency of this package; do not install them separately. ESM only (`"type": "module"`), with TypeScript declarations for every entry point.
 
