@@ -39,7 +39,7 @@ import { nextjs } from "@vllnt/eslint-config/nextjs";
 export default [{ ignores: ["eslint.config.js"] }, ...nextjs];
 ```
 
-Run `pnpm exec eslint .` in a project whose `tsconfig.json` includes its source files. The presets turn on `projectService` (type-aware linting) for every file ESLint lints, `.js` config files included, so every linted file must be in a `tsconfig.json` or ignored. Without the `ignores` entry, `eslint .` fails with `Parsing error: .../eslint.config.js was not found by the project service`. Ignore other `.js` config files (`prettier.config.js`, `next.config.js`) the same way, or include them in a `tsconfig.json` with `allowJs`.
+The config file is an ES module: set `"type": "module"` in `package.json`, or name the file `eslint.config.mjs` and ignore that name instead. Run `pnpm exec eslint .` in a project whose `tsconfig.json` includes its source files. The presets turn on `projectService` (type-aware linting) for every file ESLint lints, `.js` config files included, so every linted file must be in a `tsconfig.json` or ignored. Without the `ignores` entry, `eslint .` fails with `Parsing error: .../eslint.config.js was not found by the project service`. Ignore other `.js` config files (`prettier.config.js`, `next.config.js`) the same way, or include them in a `tsconfig.json` with `allowJs`.
 
 ## API
 
@@ -236,7 +236,7 @@ import { base } from "@vllnt/eslint-config";
 import { convex } from "@vllnt/eslint-config/convex";
 
 export default [
-  { ignores: ["eslint.config.js"] },
+  { ignores: ["eslint.config.js", "convex/_generated/**"] },
   ...base,
   ...convex,
   {
@@ -277,6 +277,8 @@ export default [
   },
 ];
 ```
+
+Convex excludes `convex/_generated/` from its `tsconfig.json` and starts each generated file with `/* eslint-disable */`, so without the ignore `eslint .` reports `was not found by the project service` and `unicorn/no-abusive-eslint-disable` there.
 
 `base` (and every language preset) applies `unicorn/filename-case`, which wants kebab-case, to Convex files too, so the snake_case names the layout above expects (`node_actions.ts`, `internal_mutations.ts`) fail it; the first object turns it off under `convex/`, where `convex-rules/snake-case-filenames` checks names instead.
 
@@ -368,7 +370,7 @@ Every message this package defines: the `no-restricted-syntax` messages in the p
 | `A configuration object specifies rule "@typescript-eslint/naming-convention", but could not find plugin "@typescript-eslint".` (the `eslint` CLI; the Node.js API throws `Key "rules": Key "@typescript-eslint/naming-convention": Could not find plugin "@typescript-eslint" in configuration.`) | `playwright` used without a language preset; `turbo`, `boundaries`, `ignores` and `convex` load on their own | Spread a language preset first: `[...nextjs, ...playwright]` |
 | `Cannot redefine plugin "<name>"` | Your config registers a different object for a plugin the preset already registers, such as a copy wrapped with `fixupPluginRules` | Register the same import as the preset, or drop your registration and only set rules |
 | `` Pages directory cannot be found at <root>/pages or <root>/src/pages. If using a custom path, please configure with the `no-html-link-for-pages` rule in your eslint config file. `` (printed warning from `@next/next/no-html-link-for-pages`, not a lint error) | `nextjs` run from a directory (`<root>`, the working directory by default) that has none of `pages/`, `src/pages/`, `app/` and `src/app/`, such as a monorepo root whose app lives in `apps/web/` | Point the Next.js plugin at the app: `{ settings: { next: { rootDir: "apps/web/" } } }` after the preset |
-| `[boundaries]: Please provide element types using the 'boundaries/elements' setting` (printed warning, not a lint error) | `boundaries` without element settings | Add `settings["boundaries/elements"]` ([Enforce architecture boundaries](#enforce-architecture-boundaries)) |
+| `[boundaries]: Please provide element types using the 'boundaries/elements' setting` (printed warning on stdout, not a lint error, so it also lands in `-f json` output) | `boundaries` without element settings | Add `settings["boundaries/elements"]` ([Enforce architecture boundaries](#enforce-architecture-boundaries)) |
 | `TypeError: context.getSourceCode is not a function` (`write-good-comments`) | `@vllnt/eslint-config` 2.1.x or older on ESLint 10 | Upgrade to 2.2.0 or later |
 | `contextOrFilename.getFilename is not a function` (`eslint-plugin-react`, for example `Error while loading rule 'react/display-name'`) | `@vllnt/eslint-config` 2.1.x or older on ESLint 10, with `react` or `nextjs` | Upgrade to 2.2.0 or later |
 | `TypeError: Error while loading rule 'unicorn/catch-error-name': Cannot destructure property 'name' of 'options' as it is undefined.` | ESLint 9.0 to 9.14, below the `eslint` peer floor `>=9.38.0` | Upgrade ESLint to 9.38 or later, or to 10 |
@@ -376,7 +378,7 @@ Every message this package defines: the `no-restricted-syntax` messages in the p
 
 ## Limits and gotchas
 
-- Presets take no options, and every rule is `error`; there are no warnings. Change rules by appending config objects.
+- Presets take no options, and no rule is set to `warn`. Change rules by appending config objects. Two warnings still come from elsewhere: ESLint's own `Unused eslint-disable directive` (its `reportUnusedDisableDirectives` default), and eslint-plugin-react's printed `React version was set to "detect" … but the "react" package is not installed` with `react` or `nextjs` in a project without `react`.
 - Every file ESLint lints must be in a `tsconfig.json` or ignored (`projectService: true` applies to every file, `.js` config files included). The declared `typescript` peer range is `>=6.0.2 <6.1` (the TypeScript 6.0 JavaScript API); TypeScript 5 is outside it and untested.
 - `@convex-dev/eslint-plugin` 5.0.1 depends on `typescript@^5.9.2`, and the `typescript` peer is optional, so a missing TypeScript 6 install does not warn. With a hoisted `node_modules` (npm, or pnpm with `node-linker=hoisted`), that TypeScript 5.9 can sit at `node_modules/typescript`, and type-aware linting then runs on it without an error. Install the `typescript` alias from [Install](#install).
 - `turbo`, `boundaries`, `playwright` and `ignores` are additions, not language presets. Only `playwright` fails on its own; spread it after a language preset.

@@ -51,10 +51,11 @@ import { nextjs } from "@vllnt/eslint-config/nextjs";
 export default [{ ignores: ["eslint.config.js"] }, ...nextjs];
 ```
 
-The presets turn on `projectService` for every file ESLint lints, `.js` config files
-included, so every linted file must be in a `tsconfig.json` or ignored. Without the
-`ignores` entry, `eslint .` fails with `Parsing error: .../eslint.config.js was not found
-by the project service`.
+The config file is an ES module: set `"type": "module"` in `package.json`, or name it
+`eslint.config.mjs` and ignore that name instead. The presets turn on `projectService`
+for every file ESLint lints, `.js` config files included, so every linted file must be
+in a `tsconfig.json` or ignored. Without the `ignores` entry, `eslint .` fails with
+`Parsing error: .../eslint.config.js was not found by the project service`.
 
 ## Errors and limits
 
