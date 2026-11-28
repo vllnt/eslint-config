@@ -111,6 +111,16 @@ tester.run("snake-case-filenames", rules["snake-case-filenames"], {
     },
     {
       code: "1;",
+      filename: at("getHTTPData.ts"),
+      errors: [
+        {
+          message:
+            'File "getHTTPData.ts" must use snake_case naming in convex/. Rename to "get_http_data.ts".',
+        },
+      ],
+    },
+    {
+      code: "1;",
       filename: "C:\\app\\convex\\kebab-case.ts",
       errors: [{ messageId: "notSnakeCase" }],
     },

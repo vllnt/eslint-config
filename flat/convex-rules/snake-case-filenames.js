@@ -20,6 +20,7 @@ const SNAKE_CASE_RE = /^[a-z][a-z0-9_]*$/
  */
 function suggest(name) {
   return name
+    .replaceAll(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
     .replaceAll(/([a-z0-9])([A-Z])/g, '$1_$2')
     .replaceAll('-', '_')
     .toLowerCase()
