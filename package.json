@@ -1,6 +1,6 @@
 {
   "name": "@vllnt/eslint-config",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "type": "module",
   "description": "ESLint flat config presets for TypeScript, React, Next.js, Node.js, Convex, Turborepo and Playwright, with type-aware rules and Prettier, all at error.",
   "license": "MIT",
