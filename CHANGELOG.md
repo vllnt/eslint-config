@@ -4,15 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.3.0] - 2026-11-30
+
+### Changed
+
+- Internal: privacy check gives the same result on macOS as on Linux (unsupported pattern forms are refused instead of silently missing); scripts run on macOS bash 3.2; CI fails red on an invalid private-pattern secret line.
 
 ### Fixed
 
 - `no-restricted-syntax` no longer reports `| undefined` on an optional property (`name?: string | undefined`), also inside another property's type (`style: { color?: string | undefined }`). Under `exactOptionalPropertyTypes`, which `@vllnt/typescript` turns on, that spelling is the only way to accept an explicit `undefined`. `name: string | undefined` is still reported (#35).
-- `no-restricted-syntax` no longer reports `| undefined` inside a function type held by a required property: `cb: () => string | undefined` and `cb: (x: string | undefined) => void` were reported on 2.2.0 and are clean now, since a return or parameter type is not a property (#35).
-- `convex-rules/no-query-in-loop` reports a query in an inner loop's iterable or condition inside an outer loop, and a query in a loop's condition or update, since each runs once per iteration. Before, it checked only loop bodies and stopped at the first loop it met.
-- `convex-rules/no-query-in-loop` reports a query in a loop condition or update with its own message, `noQueryInLoopCondition`, which says to fetch the data once before the loop (`Promise.all()` with `.map()` does not help there). The same code is reported as before; only the message differs.
-- Privacy check: same result on macOS as on Linux (unsupported pattern forms are refused instead of silently missing); scripts run on macOS bash 3.2; CI fails red on an invalid private-pattern secret line.
+- `no-restricted-syntax` no longer reports `| undefined` inside a function type or method signature held by a required property: `cb: () => string | undefined`, `cb: (x: string | undefined) => void` and `obj: { m(): string | undefined }` were reported on 2.2.0 and are clean now, since a return or parameter type is not a property (#35).
+- `convex-rules/no-query-in-loop` reports a query in an inner loop's iterable, condition or `for` start clause (`for (let i = await ctx.db.get(id); ...)`) inside an outer loop, and a query in a loop's condition or update, since each runs once per iteration. Before, it checked only loop bodies and stopped at the first loop it met. Code that linted clean on 2.2.0 can now fail, so this release is a minor (ESLint semver policy).
+- `convex-rules/no-query-in-loop` reports a query in a loop condition or update with its own message, `noQueryInLoopCondition`, which says to fetch the data once before the loop (`Promise.all()` with `.map()` does not help there). A query in a loop body keeps `noQueryInLoop`; a query in an inner loop's iterable or `for` start clause, newly reported, uses it too.
 
 ## [2.2.0] - 2026-11-28
 
@@ -161,6 +164,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Smoke tests with 43 assertions
 - CI/CD with GitHub Actions (test + canary publish + release)
 
+[2.3.0]: https://github.com/vllnt/eslint-config/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/vllnt/eslint-config/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/vllnt/eslint-config/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/vllnt/eslint-config/compare/v1.0.1...v2.0.0
