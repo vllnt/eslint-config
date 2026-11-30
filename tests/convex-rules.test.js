@@ -223,20 +223,20 @@ tester.run("no-query-in-loop", rules["no-query-in-loop"], {
     },
     {
       code: "for (const id of ids) { while (await ctx.db.get(id)) { step(); } }",
-      errors: [{ messageId: "noQueryInLoop" }],
+      errors: [{ messageId: "noQueryInLoopCondition" }],
     },
-    // A condition or update runs on every iteration.
+    // A condition or update runs on every iteration; the message says to fetch once before the loop.
     {
       code: "while (await ctx.db.get(id)) { step(); }",
-      errors: [{ messageId: "noQueryInLoop" }],
+      errors: [{ messageId: "noQueryInLoopCondition" }],
     },
     {
       code: "do { step(); } while (await ctx.runQuery(q));",
-      errors: [{ messageId: "noQueryInLoop" }],
+      errors: [{ messageId: "noQueryInLoopCondition" }],
     },
     {
       code: "for (let d = first; d; d = await ctx.db.get(d.next)) { use(d); }",
-      errors: [{ messageId: "noQueryInLoop" }],
+      errors: [{ messageId: "noQueryInLoopCondition" }],
     },
   ],
 });
