@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - `no-restricted-syntax` no longer reports `| undefined` inside a function type held by a required property: `cb: () => string | undefined` and `cb: (x: string | undefined) => void` were reported on 2.2.0 and are clean now, since a return or parameter type is not a property (#35).
 - `convex-rules/no-query-in-loop` reports a query in an inner loop's iterable or condition inside an outer loop, and a query in a loop's condition or update, since each runs once per iteration. Before, it checked only loop bodies and stopped at the first loop it met.
 - `convex-rules/no-query-in-loop` reports a query in a loop condition or update with its own message, `noQueryInLoopCondition`, which says to fetch the data once before the loop (`Promise.all()` with `.map()` does not help there). The same code is reported as before; only the message differs.
+- Privacy check: same result on macOS as on Linux (unsupported pattern forms are refused instead of silently missing); scripts run on macOS bash 3.2; CI fails red on an invalid private-pattern secret line.
 
 ## [2.2.0] - 2026-11-28
 
