@@ -65,13 +65,7 @@ export const typescriptConfig = {
       },
       {
         selector:
-          'TSPropertySignature[optional=true] TSTypeAnnotation > TSUnionType > TSUndefinedKeyword',
-        message:
-          'Optional properties already include undefined; drop the union and prefer `?:`.',
-      },
-      {
-        selector:
-          'TSPropertySignature[optional=false] TSTypeAnnotation > TSUnionType > TSUndefinedKeyword',
+          'TSPropertySignature[optional=false] > TSTypeAnnotation > TSUnionType > TSUndefinedKeyword',
         message:
           'Use optional properties instead of unions with `undefined` (e.g. `email?: string`).',
       },

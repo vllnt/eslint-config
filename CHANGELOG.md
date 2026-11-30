@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `no-restricted-syntax` no longer reports `| undefined` on an optional property (`name?: string | undefined`), also inside another property's type (`style: { color?: string | undefined }`). Under `exactOptionalPropertyTypes`, which `@vllnt/typescript` turns on, that spelling is the only way to accept an explicit `undefined`. `name: string | undefined` is still reported (#35).
+- `convex-rules/no-query-in-loop` reports a query in an inner loop's iterable or condition inside an outer loop, and a query in a loop's condition or update, since each runs once per iteration. Before, it checked only loop bodies and stopped at the first loop it met.
+
 ## [2.2.0] - 2026-11-28
 
 ### Added

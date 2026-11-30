@@ -77,7 +77,7 @@ Also included by `react`, `nextjs` and `nodejs`. It has no file-specific overrid
 Rules it sets on top of those configs:
 
 - Naming (`@typescript-eslint/naming-convention`): camelCase by default; variables camelCase or UPPER_CASE; imports camelCase or PascalCase; types PascalCase without an `I` or `T` prefix; type parameters PascalCase with a `T` prefix; enum members camelCase or UPPER_CASE; leading and trailing underscores allowed. Object keys that start with `/`, and object and type property names that need quotes (`'content-type'`, `'@type'`), are exempt; names that do not need quotes (`user_id`) are still checked.
-- `no-restricted-syntax`: no `enum`, and no `| undefined` unions on properties.
+- `no-restricted-syntax`: no `enum`, and no `| undefined` unions on required properties (`name: string | undefined`). An optional property may add `| undefined` (`name?: string | undefined`), which `exactOptionalPropertyTypes` needs to accept an explicit `undefined`.
 - typescript-eslint: `consistent-type-definitions` (`type`), `consistent-type-imports` (inline `type` imports), `array-type`, `consistent-indexed-object-style`, `consistent-generic-constructors`, `prefer-readonly`, `switch-exhaustiveness-check`, `no-explicit-any`, `no-import-type-side-effects`, `dot-notation`, `prefer-optional-chain`, `no-unnecessary-type-assertion`, `require-await`, `no-unused-vars` (arguments starting with `_` and rest siblings allowed; other unused names starting with `_` are reported) and `ban-ts-comment` (`@ts-ignore` allowed with a description).
 - Off, although the typescript-eslint configs turn them on: `unbound-method`, `prefer-nullish-coalescing`, `no-unsafe-assignment`, `no-unsafe-class-instance-assignment`, `no-extraneous-class`, `no-base-to-string` and `no-unnecessary-condition`. `explicit-function-return-type` and `explicit-module-boundary-types` are off too.
 - Size: `max-params` 3, `max-lines-per-function` 30 (blank lines and comments not counted), `max-depth` 3.
@@ -136,7 +136,7 @@ Everything in `base`, plus these file overrides (`react` and `nextjs` have them 
 | `convex-rules/snake-case-filenames` | Non-`snake_case` `.ts` filenames in `convex/` (hyphens, camelCase); names starting uppercase are exempt |
 | `convex-rules/no-bare-v-any` | `v.any()` outside `validators.ts` |
 | `convex-rules/require-returns-validator` | Missing `returns` validator in a factory config |
-| `convex-rules/no-query-in-loop` | `ctx.db.query`, `ctx.db.get` or `ctx.runQuery` inside a loop |
+| `convex-rules/no-query-in-loop` | `ctx.db.query`, `ctx.db.get` or `ctx.runQuery` that runs once per loop iteration: in the body, condition or update of a loop, or in an inner loop's iterable |
 | `convex-rules/no-filter-on-query` | `.filter()` on a query chain (use `.withIndex()`) |
 
 `@typescript-eslint/explicit-module-boundary-types` is also on for Convex sources. The preset sets the typescript-eslint parser with `projectService: true` for those files and adds no other rules, so use it alone or after a language preset.
@@ -355,7 +355,6 @@ Every message this package defines: the `no-restricted-syntax` messages in the p
 | Message or code | Cause | Fix |
 | --- | --- | --- |
 | `Prefer union type` (`no-restricted-syntax`) | An `enum` declaration | Use a union of string literals |
-| `` Optional properties already include undefined; drop the union and prefer `?:`. `` (`no-restricted-syntax`) | `name?: string \| undefined` | Write `name?: string` |
 | `` Use optional properties instead of unions with `undefined` (e.g. `email?: string`). `` (`no-restricted-syntax`) | `name: string \| undefined` | Write `name?: string` |
 | `Only the HTTP method handlers (GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS) and generateStaticParams may be exported as functions from route.ts` (`no-restricted-syntax`, `nextjs`) | Another exported function in `app/api/**/route.*` | Move the helper to another module, or do not export it |
 | `wrongFilename` (`convex-rules/standard-filenames`): `Convex <factoryType>() exports must be in a standard-named file (queries.ts, mutations.ts, actions.ts, internal_mutations.ts, or node_actions.ts). Found in "<filename>".` | A Convex factory (`query`, `mutation`, `action` or an internal variant) exported from a file with another name | Move it to the matching file |

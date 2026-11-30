@@ -199,6 +199,9 @@ tester.run("no-query-in-loop", rules["no-query-in-loop"], {
     { code: "for (const id of ids) { run(() => ctx.db.get(id)); }" },
     { code: "ctx.db.insert('t', {});" },
     { code: "ctx['runQuery'](q);" },
+    // The init and the for-of / for-in iterable run once, not per iteration.
+    { code: "for (let d = await ctx.db.get(id); d; d = next(d)) { use(d); }" },
+    { code: "for (const k in await ctx.db.get(id)) { use(k); }" },
   ],
   invalid: [
     {
@@ -211,6 +214,28 @@ tester.run("no-query-in-loop", rules["no-query-in-loop"], {
     },
     {
       code: "for (;;) ctx.db.query('t');",
+      errors: [{ messageId: "noQueryInLoop" }],
+    },
+    // The iterable or condition of an inner loop still runs once per outer iteration.
+    {
+      code: "for (const user of users) { for (const doc of await ctx.db.query('docs').take(5)) { use(doc); } }",
+      errors: [{ messageId: "noQueryInLoop" }],
+    },
+    {
+      code: "for (const id of ids) { while (await ctx.db.get(id)) { step(); } }",
+      errors: [{ messageId: "noQueryInLoop" }],
+    },
+    // A condition or update runs on every iteration.
+    {
+      code: "while (await ctx.db.get(id)) { step(); }",
+      errors: [{ messageId: "noQueryInLoop" }],
+    },
+    {
+      code: "do { step(); } while (await ctx.runQuery(q));",
+      errors: [{ messageId: "noQueryInLoop" }],
+    },
+    {
+      code: "for (let d = first; d; d = await ctx.db.get(d.next)) { use(d); }",
       errors: [{ messageId: "noQueryInLoop" }],
     },
   ],
