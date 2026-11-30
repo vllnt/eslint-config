@@ -136,7 +136,7 @@ Everything in `base`, plus these file overrides (`react` and `nextjs` have them 
 | `convex-rules/snake-case-filenames` | Non-`snake_case` `.ts` filenames in `convex/` (hyphens, camelCase); names starting uppercase are exempt |
 | `convex-rules/no-bare-v-any` | `v.any()` outside `validators.ts` |
 | `convex-rules/require-returns-validator` | Missing `returns` validator in a factory config |
-| `convex-rules/no-query-in-loop` | `ctx.db.query`, `ctx.db.get` or `ctx.runQuery` inside a loop |
+| `convex-rules/no-query-in-loop` | `ctx.db.query`, `ctx.db.get` or `ctx.runQuery` that runs once per loop iteration: in the body, condition or update of a loop, or in an inner loop's iterable |
 | `convex-rules/no-filter-on-query` | `.filter()` on a query chain (use `.withIndex()`) |
 
 `@typescript-eslint/explicit-module-boundary-types` is also on for Convex sources. The preset sets the typescript-eslint parser with `projectService: true` for those files and adds no other rules, so use it alone or after a language preset.

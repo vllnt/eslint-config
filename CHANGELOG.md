@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Fixed
 
 - `no-restricted-syntax` no longer reports `| undefined` on an optional property (`name?: string | undefined`). Under `exactOptionalPropertyTypes`, which `@vllnt/typescript` turns on, that spelling is the only way to accept an explicit `undefined`. `name: string | undefined` is still reported (#35).
+- `convex-rules/no-query-in-loop` reports a query in an inner loop's iterable or condition inside an outer loop, and a query in a loop's condition or update, since each runs once per iteration. Before, it checked only loop bodies and stopped at the first loop it met.
 
 ## [2.2.0] - 2026-11-28
 
