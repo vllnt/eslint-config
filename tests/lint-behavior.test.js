@@ -276,7 +276,7 @@ describe("base: keys that require quotes are accepted, other keys are not", () =
   }
 });
 
-describe("base: no enum and no `| undefined` unions on properties", () => {
+describe("base: no enum and no `| undefined` unions on required properties", () => {
   /** @type {Results} */
   let results;
   before(async () => {
@@ -284,8 +284,8 @@ describe("base: no enum and no `| undefined` unions on properties", () => {
       ["base"],
       [
         "pass/lib/optional-property.ts",
+        "pass/lib/optional-undefined.ts",
         "fail/lib/enum-color.ts",
-        "fail/lib/optional-undefined.ts",
         "fail/lib/required-undefined.ts",
       ],
     );
@@ -301,10 +301,10 @@ describe("base: no enum and no `| undefined` unions on properties", () => {
     ]);
   });
 
-  it("an optional property with `| undefined` fails", () => {
-    assertMessages(results, "fail/lib/optional-undefined.ts", [
-      `${RESTRICTED}: Optional properties already include undefined; drop the union and prefer \`?:\`.`,
-    ]);
+  // exactOptionalPropertyTypes (on in @vllnt/typescript) needs this spelling to
+  // accept an explicit undefined (#35).
+  it("an optional property with `| undefined` passes", () => {
+    assertClean(results, "pass/lib/optional-undefined.ts");
   });
 
   it("a required property with `| undefined` fails", () => {

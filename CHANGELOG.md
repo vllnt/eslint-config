@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `no-restricted-syntax` no longer reports `| undefined` on an optional property (`name?: string | undefined`). Under `exactOptionalPropertyTypes`, which `@vllnt/typescript` turns on, that spelling is the only way to accept an explicit `undefined`. `name: string | undefined` is still reported (#35).
+
 ## [2.2.0] - 2026-11-28
 
 ### Added
