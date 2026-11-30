@@ -285,8 +285,10 @@ describe("base: no enum and no `| undefined` unions on required properties", () 
       [
         "pass/lib/optional-property.ts",
         "pass/lib/optional-undefined.ts",
+        "pass/lib/nested-optional-undefined.ts",
         "fail/lib/enum-color.ts",
         "fail/lib/required-undefined.ts",
+        "fail/lib/nested-required-undefined.ts",
       ],
     );
   });
@@ -307,8 +309,18 @@ describe("base: no enum and no `| undefined` unions on required properties", () 
     assertClean(results, "pass/lib/optional-undefined.ts");
   });
 
+  it("an optional property with `| undefined` inside a required property's type passes", () => {
+    assertClean(results, "pass/lib/nested-optional-undefined.ts");
+  });
+
   it("a required property with `| undefined` fails", () => {
     assertMessages(results, "fail/lib/required-undefined.ts", [
+      `${RESTRICTED}: Use optional properties instead of unions with \`undefined\` (e.g. \`email?: string\`).`,
+    ]);
+  });
+
+  it("a required property with `| undefined` inside an optional property's type fails", () => {
+    assertMessages(results, "fail/lib/nested-required-undefined.ts", [
       `${RESTRICTED}: Use optional properties instead of unions with \`undefined\` (e.g. \`email?: string\`).`,
     ]);
   });
