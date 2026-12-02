@@ -75,14 +75,16 @@ export const convex = [
   },
 
   // ── Override: config files (exempt from snake_case + boundary types) ──
+  // Convex requires the name convex.config.ts for the app and for every local
+  // component folder below it, so that name is exempt at any depth.
   {
     files: [
       "**/convex/auth.ts",
       "**/convex/auth.config.ts",
-      "**/convex/convex.config.ts",
+      "**/convex/**/convex.config.ts",
       "**/src/component/auth.ts",
       "**/src/component/auth.config.ts",
-      "**/src/component/convex.config.ts",
+      "**/src/component/**/convex.config.ts",
     ],
     rules: {
       "convex-rules/snake-case-filenames": "off",

@@ -8,7 +8,10 @@ Version 2 declares the peers ESLint >=9.38.0 (tested on 9 and 10), Prettier >=3 
 alongside it for the TypeScript 7 compiler. TypeScript 5 is outside the `typescript` peer
 range and untested. Node.js must be `^20.19.0 || ^22.13.0 || >=24`. Every plugin is a
 dependency of the package. Stable releases use the npm `latest` tag; `canary` builds are
-moving prereleases.
+moving prereleases. On pnpm 11 and 12, put `allowBuilds: { esbuild: false }` in
+`pnpm-workspace.yaml` before installing, or the install exits 1 with
+`ERR_PNPM_IGNORED_BUILDS` (esbuild comes through the `convex` peer of
+`@convex-dev/eslint-plugin`); pnpm 10 only warns.
 
 ## For coding agents
 
@@ -62,8 +65,8 @@ in a `tsconfig.json` or ignored. Without the `ignores` entry, `eslint .` fails w
 Every message this package defines (the presets' `no-restricted-syntax` messages and the
 bundled `convex-rules`), with its cause and fix, and common setup errors:
 [Errors and fixes](./README.md#errors-and-fixes). Hard limits and rules that silently do
-nothing (`.tsx` naming, `app/api` routes, css-modules, `src/component/` filenames,
-`boundaries` rules without options, TypeScript 5.9 from `@convex-dev/eslint-plugin`):
+nothing (`.tsx` and `.jsx` naming, `app/api` routes, css-modules, `src/component/`
+filenames, `boundaries` rules without options, TypeScript 5.9 from `@convex-dev/eslint-plugin`):
 [Limits and gotchas](./README.md#limits-and-gotchas). Peer ranges:
 [Compatibility](./README.md#compatibility).
 

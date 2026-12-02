@@ -106,8 +106,9 @@ export const typescriptConfig = {
   },
 }
 
+// `.jsx` components get the same overrides as `.tsx` ones (react and nextjs only).
 export const typescriptTsx = {
-  files: ['**/*.tsx'],
+  files: ['**/*.tsx', '**/*.jsx'],
   rules: {
     '@typescript-eslint/no-misused-promises': 'off',
     '@typescript-eslint/require-await': 'off',

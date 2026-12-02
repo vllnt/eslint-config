@@ -36,7 +36,7 @@ tests/
   package-contents.test.js ← npm tarball ships the docs (README, llms.txt, CHANGELOG) and no contributor files
   docs.test.js ← README sections and order, examples, API and errors tables, footer, llms.txt, metadata and TSDoc
 scripts/
-  test-package.sh ← installs the packed tarball in a clean consumer on ESLint 9 and 10 (`pnpm test:package`)
+  test-package.sh ← installs the packed tarball in a clean consumer on ESLint 9 and 10, and on pnpm 12 with the README pnpm 11+ setup (`pnpm test:package`)
   test-package-consumer.mjs ← per-export lint and type checks that test-package.sh runs inside the consumer
   check-package-contents.sh ← tarball allowlist and denylist check run before publish
   test-check-package-contents.sh ← tests for check-package-contents.sh (`pnpm test:scripts`)

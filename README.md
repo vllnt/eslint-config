@@ -28,7 +28,7 @@ Do not use it when:
 pnpm add -D @vllnt/eslint-config@^2 @typescript/native@npm:typescript@^7.0.2 eslint@^10 prettier typescript@npm:@typescript/typescript6@^6.0.2
 ```
 
-`tsc` runs TypeScript 7 (`@typescript/native`), while type-aware linting imports the TypeScript 6 JavaScript API through the `typescript` package. ESLint 9 works too, from 9.38.0 (`eslint@^9.38.0`). Stable releases use the npm `latest` tag; `@canary` is a moving prerelease.
+`tsc` runs TypeScript 7 (`@typescript/native`), while type-aware linting imports the TypeScript 6 JavaScript API through the `typescript` package. ESLint 9 works too, from 9.38.0 (`eslint@^9.38.0`). Stable releases use the npm `latest` tag; `@canary` is a moving prerelease. On pnpm 11 and 12, first put the line `allowBuilds: { esbuild: false }` in a `pnpm-workspace.yaml` next to `package.json` (create the file if it does not exist), or the command exits 1 with `ERR_PNPM_IGNORED_BUILDS` ([why](#errors-and-fixes)); pnpm 10 needs no setup and only warns.
 
 ## Quick start
 
@@ -96,10 +96,10 @@ Everything in `base`, plus:
 | [eslint-plugin-jsx-a11y](https://github.com/jsx-eslint/eslint-plugin-jsx-a11y) | Recommended accessibility rules; `label-has-associated-control` accepts nesting or `htmlFor`, at depth 3 |
 | [eslint-plugin-css-modules](https://github.com/atfzl/eslint-plugin-css-modules) | Registered only: `no-unused-class` is off and no other rule is on |
 
-These apply to every linted file. `@typescript-eslint/restrict-template-expressions` is set to `{ allowNumber: true }`, which replaces the strict options from `base`, so the rule falls back to its own defaults: `any`, `boolean`, nullish (`null`, `undefined`), `number` and `RegExp` values are allowed in template literals, and `base` reports each of them. Overrides by file:
+These apply to every linted file. `react` and `nextjs` also lint `.jsx` files, which, like `.js` files, must be in a `tsconfig.json` with `allowJs` or be ignored. `@typescript-eslint/restrict-template-expressions` is set to `{ allowNumber: true }`, which replaces the strict options from `base`, so the rule falls back to its own defaults: `any`, `boolean`, nullish (`null`, `undefined`), `number` and `RegExp` values are allowed in template literals, and `base` reports each of them. Overrides by file:
 
-- `*.tsx`: `max-lines-per-function` is 70; `unicorn/no-null`, `unicorn/no-nested-ternary`, `@typescript-eslint/no-misused-promises` and `@typescript-eslint/require-await` are off; the naming rule checks only function names (camelCase or PascalCase).
-- `*.tsx`, `*.animations.ts`, `*.settings.ts`, `*.stories.ts` and `*.types.ts`: `unicorn/filename-case` is off.
+- `*.tsx` and `*.jsx`: `max-lines-per-function` is 70; `unicorn/no-null`, `unicorn/no-nested-ternary`, `@typescript-eslint/no-misused-promises` and `@typescript-eslint/require-await` are off; the naming rule checks only function names (camelCase or PascalCase).
+- `*.tsx`, `*.jsx`, `*.animations.ts`, `*.settings.ts`, `*.stories.ts` and `*.types.ts`: `unicorn/filename-case` is off.
 - `*.test.ts`, `*.spec.ts` and `*.e2e.ts`: `max-lines-per-function` and `@typescript-eslint/no-unsafe-member-access` are off.
 - `*.decorator.ts`: the naming rule checks only function names (camelCase or PascalCase).
 
@@ -143,7 +143,7 @@ Everything in `base`, plus these file overrides (`react` and `nextjs` have them 
 
 - Applies to `**/convex/**/*.ts` and `**/src/component/**/*.ts`.
 - `_generated/`, `*.test.ts` and `testing/` are excluded from these rules; other presets in your config still apply.
-- `auth.ts`, `auth.config.ts` and `convex.config.ts` are exempt from `snake-case-filenames` and `explicit-module-boundary-types`.
+- `auth.ts` and `auth.config.ts` directly in `convex/` (or `src/component/`), and `convex.config.ts` there and in every folder below it (a local component's definition, a name Convex requires), are exempt from `snake-case-filenames` and `explicit-module-boundary-types`.
 - `migrations/` is exempt from `standard-filenames`, `namespace-separation` and `no-query-in-loop`.
 
 The file layout the rules expect:
@@ -359,7 +359,7 @@ Every message this package defines: the `no-restricted-syntax` messages in the p
 | `Only the HTTP method handlers (GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS) and generateStaticParams may be exported as functions from route.ts` (`no-restricted-syntax`, `nextjs`) | Another exported function in `app/api/**/route.*` | Move the helper to another module, or do not export it |
 | `wrongFilename` (`convex-rules/standard-filenames`): `Convex <factoryType>() exports must be in a standard-named file (queries.ts, mutations.ts, actions.ts, internal_mutations.ts, or node_actions.ts). Found in "<filename>".` | A Convex factory (`query`, `mutation`, `action` or an internal variant) exported from a file with another name | Move it to the matching file |
 | `wrongNamespace` (`convex-rules/namespace-separation`): `<factoryType>() exports must be in <expectedFile>, not "<actualFile>". Move this function to the correct file.` | A factory of one kind in another kind's file, such as `query()` in `mutations.ts` | Move it to its own file |
-| `notSnakeCase` (`convex-rules/snake-case-filenames`): `File "<filename>" must use snake_case naming in convex/. Rename to "<suggested>".` | A `.ts` file in `convex/` whose name is not `snake_case`; a `.d.ts` file is named by the part before `.d.ts` | Rename it to the suggested name (`myFile.ts` to `my_file.ts`, `my-types.d.ts` to `my_types.d.ts`) |
+| `notSnakeCase` (`convex-rules/snake-case-filenames`): `File "<filename>" must use snake_case naming in convex/. Rename to "<suggested>".` | A `.ts` file in `convex/` whose name is not `snake_case`, dots included; a `.d.ts` file is named by the part before `.d.ts` | Rename it to the suggested name (`myFile.ts` to `my_file.ts`, `my-types.d.ts` to `my_types.d.ts`, `user.helpers.ts` to `user_helpers.ts`) |
 | `noBareVAny` (`convex-rules/no-bare-v-any`): `Bare v.any() is not allowed. Define a named alias in a validators.ts file instead.` | `v.any()` outside `validators.ts` | Define a named alias in `validators.ts` and import it |
 | `missingReturns` (`convex-rules/require-returns-validator`): `` Convex <factoryType>() must have a `returns` validator. Add `returns: v.null()` or the appropriate validator. `` | A Convex function without a `returns` validator | Add a `returns` validator to the function config |
 | `noQueryInLoop` (`convex-rules/no-query-in-loop`): `Database query/get inside a loop creates N+1 performance issues. Use Promise.all() with .map() for batch fetching.` | `ctx.db.query`, `ctx.db.get` or `ctx.runQuery` inside a loop | Batch the reads, for example one indexed query or `Promise.all` over the ids |
@@ -375,6 +375,7 @@ Every message this package defines: the `no-restricted-syntax` messages in the p
 | `contextOrFilename.getFilename is not a function` (`eslint-plugin-react`, for example `Error while loading rule 'react/display-name'`) | `@vllnt/eslint-config` 2.1.x or older on ESLint 10, with `react` or `nextjs` | Upgrade to 2.2.0 or later |
 | `TypeError: Error while loading rule 'unicorn/catch-error-name': Cannot destructure property 'name' of 'options' as it is undefined.` | ESLint 9.0 to 9.14, below the `eslint` peer floor `>=9.38.0` | Upgrade ESLint to 9.38 or later, or to 10 |
 | `SyntaxError: Unexpected token 'with'` | Node.js 20.0 to 20.9, outside `engines.node` | Use Node.js 20.19+, 22.13+ or 24+ |
+| `ERR_PNPM_IGNORED_BUILDS` `Ignored build scripts: esbuild@<version>` (exit 1, on `pnpm add`, `pnpm install` and every later install) | pnpm 11 or later. `@convex-dev/eslint-plugin`, a dependency, has a required `convex` peer that pnpm installs, also in projects without Convex; `convex` depends on `esbuild`, which has an install script, and pnpm 11+ stops until each such script is allowed or denied. pnpm 10 only warns | Add `allowBuilds: { esbuild: false }` to `pnpm-workspace.yaml` (create it next to `package.json`), then run `pnpm install` again. `false` skips the script, which linting does not need; if your project runs the Convex CLI and already allows it (`esbuild: true`), keep that |
 
 ## Limits and gotchas
 
@@ -383,7 +384,7 @@ Every message this package defines: the `no-restricted-syntax` messages in the p
 - `@convex-dev/eslint-plugin` 5.0.1 depends on `typescript@^5.9.2`, and the `typescript` peer is optional, so a missing TypeScript 6 install does not warn. With a hoisted `node_modules` (npm, or pnpm with `node-linker=hoisted`), that TypeScript 5.9 can sit at `node_modules/typescript`, and type-aware linting then runs on it without an error. Install the `typescript` alias from [Install](#install).
 - `turbo`, `boundaries`, `playwright` and `ignores` are additions, not language presets. Only `playwright` fails on its own; spread it after a language preset.
 - `boundaries` reports nothing until `settings["boundaries/elements"]` is set, and then only `no-private` runs until `element-types`, `entry-point` or `external` get options. It bundles no TypeScript import resolver, so imports it cannot resolve are not checked.
-- In `react` and `nextjs`, `.tsx` and `*.decorator.ts` files check only function names, and `nodejs` does the same for `*.decorator.ts`; variables, types and properties there are not checked. `base` applies the full naming rule everywhere.
+- In `react` and `nextjs`, `.tsx`, `.jsx` and `*.decorator.ts` files check only function names, and `nodejs` does the same for `*.decorator.ts`; variables, types and properties there are not checked. `base` applies the full naming rule everywhere.
 - Under Next.js `app/api/**/route.*`, the naming rule is off and the enum and `| undefined` bans do not apply.
 - css-modules is registered but no rule is on.
 - `convex-rules/snake-case-filenames` checks only files under `convex/` (a folder below the directory ESLint runs in), not `src/component/`.
@@ -400,13 +401,14 @@ Every message this package defines: the `no-restricted-syntax` messages in the p
 | `prettier` | `>=3` | Required |
 | `typescript` | `>=6.0.2 <6.1` | The TypeScript 6 JavaScript API (`npm:@typescript/typescript6`). Loaded when you import the root entry or `base`, `react`, `nextjs`, `nodejs` or `convex`; not when you import only `turbo`, `boundaries`, `playwright` or `ignores`. TypeScript 5 is outside this range and untested; see [Limits and gotchas](#limits-and-gotchas) for how 5.9 can load anyway |
 | `@typescript/native` | `npm:typescript@^7.0.2` | Optional: the TypeScript 7 compiler for `tsc`. The install prints a third peer warning: `@typescript-eslint/typescript-estree` 8.73.0 declares an optional `@typescript/native` peer of `npm:typescript@>=7.1.0-dev.20261009.1 \|\| >=7.1.0-beta <7.1.0-dev`. It is harmless: typescript-estree loads `@typescript/native` only for its experimental `tsgo` backend (`TYPESCRIPT_ESLINT_EXPERIMENTAL_BACKEND=tsgo` or `projectService.EXPERIMENTAL_backend`), which the presets do not turn on |
+| pnpm | 10, 11 and 12 | pnpm 11 and later need `allowBuilds: { esbuild: false }` in `pnpm-workspace.yaml` ([Install](#install)). `pnpm test:package` installs the packed package with pnpm 10.34.9 and 12.23.0 |
 | Node.js | `^20.19.0 \|\| ^22.13.0 \|\| >=24` | The range `@eslint/compat` 2.1.1 and ESLint 10 declare; Node 20.0 to 20.9 cannot parse the import attributes in `eslint-plugin-unicorn`. CI runs Node 22 and 24 |
 
 Every plugin is a dependency of this package; do not install them separately. ESM only (`"type": "module"`), with TypeScript declarations for every entry point.
 
 ## Testing
 
-This repository runs `pnpm test`: export and shape checks, real ESLint runs over fixtures on ESLint 9 and 10, the Convex rule tests, the packed-tarball contents check, a type check of the test files and a docs check of this README, which lints a sample project with every JavaScript example. On every pull request and before every publish, `pnpm test:package` installs the packed tarball in a clean project and lints and type-checks every entry point on ESLint 9 and 10. Nothing to set up in your project.
+This repository runs `pnpm test`: export and shape checks, real ESLint runs over fixtures on ESLint 9 and 10, the Convex rule tests, the packed-tarball contents check, a type check of the test files and a docs check of this README, which lints a sample project with every JavaScript example. On every pull request and before every publish, `pnpm test:package` installs the packed tarball in a clean project and lints and type-checks every entry point on ESLint 9 and 10, with pnpm 10 and, using the pnpm 11+ setup from [Install](#install), pnpm 12. Nothing to set up in your project.
 
 ## Security
 

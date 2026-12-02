@@ -149,6 +149,25 @@ describe(`ESLint ${ESLint.version}: plugins written for older ESLint APIs run`, 
   });
 });
 
+describe("react and nextjs: .jsx components are linted like .tsx ones", () => {
+  // Before 2.3.0 no config object matched `*.jsx`, so ESLint skipped those files.
+  for (const preset of ["react", "nextjs"]) {
+    it(`${preset}: a clean component passes and a conditional hook fails rules-of-hooks`, async () => {
+      const results = await lintFixtures(
+        [preset],
+        ["pass/lib/widget.jsx", "fail/lib/conditional-hook.jsx"],
+      );
+      assertClean(results, "pass/lib/widget.jsx");
+      assertRules(results, "fail/lib/conditional-hook.jsx", ["react-hooks/rules-of-hooks"]);
+    });
+  }
+
+  it("nodejs still lints no .jsx file", async () => {
+    const eslint = new ESLint({ cwd: LINT_DIR, overrideConfigFile: true, overrideConfig: await compose("nodejs") });
+    assert.equal(await eslint.isPathIgnored("pass/lib/widget.jsx"), true);
+  });
+});
+
 describe("nextjs: route handlers accept Next.js conventions narrowly", () => {
   /** @type {Results} */
   let results;
@@ -375,6 +394,16 @@ describe("convex: the preset through real ESLint, after base", () => {
   it("the same code elsewhere in convex/ fails explicit-module-boundary-types", () => {
     assertRules(fail, "fail/convex/math.ts", [
       "@typescript-eslint/explicit-module-boundary-types",
+    ]);
+  });
+
+  it("a local component's convex.config.ts, a name Convex requires, passes snake-case-filenames", () => {
+    assertClean(pass, "pass/convex/components/counter/convex.config.ts");
+  });
+
+  it("another dotted name in a component folder fails it, with a snake_case suggestion", () => {
+    assertMessages(fail, "fail/convex/components/counter/user.helpers.ts", [
+      'convex-rules/snake-case-filenames: File "user.helpers.ts" must use snake_case naming in convex/. Rename to "user_helpers.ts".',
     ]);
   });
 });
