@@ -86,10 +86,20 @@ consumer_check() {
     rm -rf "$consumer"
     return 1
   fi
+  # Corepack or pnpm itself must have switched to the requested pnpm, or the
+  # run proves nothing about that version.
+  local used
+  used="$(cd "$consumer" && pnpm --version)"
+  if [[ "pnpm@$used" != "$package_manager" ]]; then
+    echo "FAIL  $label: ran pnpm $used, not $package_manager"
+    rm -rf "$consumer"
+    return 1
+  fi
   cp "$ROOT/scripts/test-package-consumer.mjs" "$consumer/check.mjs"
   local code=0
   (cd "$consumer" && node check.mjs) || code=$?
   rm -rf "$consumer"
+  [[ "$code" -ne 0 ]] || echo "OK    $label (pnpm $used)"
   return "$code"
 }
 
