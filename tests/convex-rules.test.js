@@ -124,6 +124,18 @@ tester.run("snake-case-filenames", rules["snake-case-filenames"], {
       filename: "C:\\app\\convex\\kebab-case.ts",
       errors: [{ messageId: "notSnakeCase" }],
     },
+    // A dot is not snake_case either, so the suggestion replaces it instead of
+    // repeating the same name.
+    {
+      code: "1;",
+      filename: at("lib/user.helpers.ts"),
+      errors: [
+        {
+          message:
+            'File "user.helpers.ts" must use snake_case naming in convex/. Rename to "user_helpers.ts".',
+        },
+      ],
+    },
   ],
 });
 

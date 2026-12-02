@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 ### Changed
 
 - Internal: privacy check gives the same result on macOS as on Linux (unsupported pattern forms are refused instead of silently missing); scripts run on macOS bash 3.2; CI fails red on an invalid private-pattern secret line.
+- Internal: `pnpm test:package` also installs the packed package with pnpm 12.23.0 and the `pnpm-workspace.yaml` line from the README Install section, so an install that fails on pnpm 11+ fails CI.
 
 ### Fixed
 
@@ -16,6 +17,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - `no-restricted-syntax` no longer reports `| undefined` inside a function type or method signature held by a required property: `cb: () => string | undefined`, `cb: (x: string | undefined) => void` and `obj: { m(): string | undefined }` were reported on 2.2.0 and are clean now, since a return or parameter type is not a property (#35).
 - `convex-rules/no-query-in-loop` reports a query in an inner loop's iterable, condition or `for` start clause (`for (let i = await ctx.db.get(id); ...)`) inside an outer loop, and a query in a loop's condition or update, since each runs once per iteration. Before, it checked only loop bodies and stopped at the first loop it met. Code that linted clean on 2.2.0 can now fail, so this release is a minor (ESLint semver policy).
 - `convex-rules/no-query-in-loop` reports a query in a loop condition or update with its own message, `noQueryInLoopCondition`, which says to fetch the data once before the loop (`Promise.all()` with `.map()` does not help there). A query in a loop body keeps `noQueryInLoop`; a query in an inner loop's iterable or `for` start clause, newly reported, uses it too.
+- `react` and `nextjs` lint `.jsx` files. Before, no config object matched `*.jsx`, so `eslint .` skipped every `.jsx` component without a message (only Next.js `app/**/page`, `layout` and `route` `.jsx` files were linted) and reported no React, Hooks or jsx-a11y problem in them. `.jsx` files get the `.tsx` overrides (`max-lines-per-function` 70, function-only naming, `unicorn/filename-case` off, and the rest) and, like `.js` files, must be in a `tsconfig.json` with `allowJs` or be ignored. Code that was skipped on 2.2.0 can now fail; `nodejs` and `base` still lint no `.jsx` file.
+- `convex-rules/snake-case-filenames` no longer reports a local Convex component's `convex.config.ts` below `convex/` (such as `convex/components/counter/convex.config.ts`), a name Convex requires; the convex preset exempts that name at any depth, as the README says. `explicit-module-boundary-types` is off there too, as for the root file.
+- `convex-rules/snake-case-filenames` no longer tells a dotted name to rename to itself: `user.helpers.ts` now gets `Rename to "user_helpers.ts"`.
+- Docs: the README Install command exits 1 on pnpm 11 and 12 with `ERR_PNPM_IGNORED_BUILDS` (`esbuild` comes in through the required `convex` peer of `@convex-dev/eslint-plugin`, also in projects without Convex). Install, Errors and fixes, Compatibility and `llms.txt` now give the setup for each pnpm version: `allowBuilds: { esbuild: false }` in the workspace root's `pnpm-workspace.yaml` on pnpm 11 and later, nothing on pnpm 10.
 
 ## [2.2.0] - 2026-11-28
 

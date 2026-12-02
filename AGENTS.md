@@ -32,7 +32,7 @@ tests/
   package-contents.test.js ← npm tarball ships the docs (README, llms.txt, CHANGELOG) and no contributor files
   docs.test.js ← README sections and order, examples, API and errors tables, footer, llms.txt, metadata and TSDoc
 scripts/
-  test-package.sh ← installs the packed tarball in a clean consumer on ESLint 9 and 10 (`pnpm test:package`)
+  test-package.sh ← installs the packed tarball in a clean consumer on ESLint 9 and 10, and on pnpm 12 with the README pnpm 11+ setup (`pnpm test:package`)
   test-package-consumer.mjs ← per-export lint and type checks that test-package.sh runs inside the consumer
   check-package-contents.sh ← tarball allowlist and denylist check run before publish
   test-check-package-contents.sh ← tests for check-package-contents.sh (`pnpm test:scripts`)
@@ -47,7 +47,7 @@ tsconfig.json ← `pnpm typecheck` config for tests/*.js and scripts/*.mjs (not 
 | `pnpm typecheck` | Strict type check of `tests/*.js` and `scripts/*.mjs` with `tsc` (TypeScript 7) |
 | `pnpm test:eslint10` | Smoke, lint behavior and Convex rule tests on ESLint 10 (POSIX shell) |
 | `pnpm test:scripts` | Tests for the tarball content check (`scripts/test-check-package-contents.sh`) |
-| `pnpm test:package` | Packed tarball in a clean consumer: every `exports` entry loads, lints a clean and a failing sample, and type-checks, on ESLint 9 and 10; CI runs it on every pull request and the publish workflow before every publish |
+| `pnpm test:package` | Packed tarball in a clean consumer: every `exports` entry loads, lints a clean and a failing sample, and type-checks, on ESLint 9 and 10 with the repository pnpm, and on ESLint 10 with pnpm 12.23.0 and the README pnpm 11+ setup; CI runs it on every pull request and the publish workflow before every publish |
 | `pnpm pack --dry-run` | Preview tarball contents |
 
 ## Architecture

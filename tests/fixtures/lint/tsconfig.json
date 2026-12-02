@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "allowJs": true,
     "jsx": "preserve",
     "module": "ESNext",
     "moduleResolution": "Bundler",
@@ -9,5 +10,5 @@
     "target": "ES2024",
     "types": []
   },
-  "include": ["**/*.ts", "**/*.tsx", "**/*.mts"]
+  "include": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.jsx"]
 }

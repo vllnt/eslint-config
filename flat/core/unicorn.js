@@ -143,11 +143,15 @@ export const unicornConfig = {
   },
 }
 
+// `.jsx` components get the same overrides as `.tsx` ones (react and nextjs only).
+// `unicornFilename` turns filename-case off for `.tsx` and is shared with nodejs,
+// so the `.jsx` filename-case override lives here instead.
 export const unicornTsx = {
-  files: ['**/*.tsx'],
+  files: ['**/*.tsx', '**/*.jsx'],
   rules: {
     'unicorn/no-null': 'off',
     'unicorn/no-nested-ternary': 'off',
+    'unicorn/filename-case': 'off',
   },
 }
 

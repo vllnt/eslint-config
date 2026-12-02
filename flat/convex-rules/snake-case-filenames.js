@@ -5,7 +5,9 @@
  *
  * "In convex/" is decided from the path below the lint working directory, so
  * folders above it (a checkout inside a folder named convex) do not count.
- * A declaration file is named by what comes before `.d.ts`.
+ * A declaration file is named by what comes before `.d.ts`. The suggested name
+ * turns camelCase, hyphens and dots into snake_case (`user.helpers.ts` to
+ * `user_helpers.ts`).
  *
  * Exempt: _generated/, uppercase-starting names, non-TS files.
  */
@@ -22,7 +24,7 @@ function suggest(name) {
   return name
     .replaceAll(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
     .replaceAll(/([a-z0-9])([A-Z])/g, '$1_$2')
-    .replaceAll('-', '_')
+    .replaceAll(/[-.]/g, '_')
     .toLowerCase()
 }
 

@@ -37,8 +37,9 @@ export const goodPractices = {
   },
 }
 
+// `.jsx` components get the same overrides as `.tsx` ones (react and nextjs only).
 export const goodPracticesTsx = {
-  files: ['**/*.tsx'],
+  files: ['**/*.tsx', '**/*.jsx'],
   rules: {
     'max-lines-per-function': [
       'error',
