@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Internal: this repository's pnpm overrides move `cross-spawn` to 7.1.0 (GHSA-ghv9-86vm-4v8m) and `ws` to 8.23.1 (GHSA-37g9-w4hg-h9qr) in its own dev and CI installs. Overrides do not reach consumers, and the published presets are unchanged.
+
 ## [2.3.0] - 2026-12-02
 
 ### Changed
