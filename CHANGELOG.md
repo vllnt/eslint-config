@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Internal: this repository's pnpm overrides move `cross-spawn` to 7.1.2 (GHSA-w3gc-668g-rf8f) and `minimatch` 11.x to 11.0.10 (GHSA-3924-r96c-gp9w) in its own dev and CI installs. Overrides do not reach consumers, and the published presets are unchanged.
+
 ## [2.4.0] - 2026-12-07
 
 ### Added
