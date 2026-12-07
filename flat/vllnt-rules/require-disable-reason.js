@@ -62,11 +62,13 @@ function checkInlineConfig(context, comment) {
  * @returns {string | undefined} the message id to report, if any
  */
 function problem({ justification, value }) {
-  const rules = value.trim();
-  if (rules === "") return "missingRules";
-  const names = rules
+  // The same parsing as ESLint: split on commas, strip matching quotes, drop
+  // empty names. No name left (``, `""`, `,`) means every rule.
+  const names = value
     .split(",")
-    .map((name) => name.trim().replace(QUOTED, "$2"));
+    .map((name) => name.trim().replace(QUOTED, "$2"))
+    .filter(Boolean);
+  if (names.length === 0) return "missingRules";
   if (names.some((name) => name.startsWith("vllnt/"))) return "guardDisabled";
   if (!HAS_LETTER.test(justification)) return "missingReason";
   return;

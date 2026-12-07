@@ -75,7 +75,20 @@ describe("vllnt/require-disable-reason: a disable comment names its rules and gi
         "fail/lib/disable-guard-single-quoted.ts",
         "fail/lib/inline-global.ts",
         "fail/lib/inline-exported.ts",
+        "fail/lib/disable-empty-quoted.ts",
+        "fail/lib/disable-next-line-empty-quoted.ts",
+        "fail/lib/disable-line-comma.ts",
       ]);
+      // `""`, `''` and `,` leave ESLint no rule name, which it reads as every rule.
+      for (const [fixture, directive] of [
+        ["disable-empty-quoted", "eslint-disable"],
+        ["disable-next-line-empty-quoted", "eslint-disable-next-line"],
+        ["disable-line-comma", "eslint-disable-line"],
+      ]) {
+        assert.deepEqual(results.get(`fail/lib/${fixture}.ts`), [
+          `vllnt/require-disable-reason: \`${directive}\` turns off every rule. Name the rules and give a reason: \`${directive} <rule> -- <why this case is safe>\`.`,
+        ]);
+      }
       // ESLint strips quotes around rule names, so a quoted vllnt rule is still a vllnt rule.
       assert.deepEqual(results.get("fail/lib/disable-guard-quoted.ts"), [
         'vllnt/require-disable-reason: `eslint-disable "vllnt/require-disable-reason"` turns off a foundation guard. The `vllnt/*` rules cannot be disabled in code; fix the code, or change the preset if the rule is wrong.',
