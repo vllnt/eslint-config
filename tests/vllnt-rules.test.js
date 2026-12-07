@@ -78,6 +78,8 @@ describe("vllnt/require-disable-reason: a disable comment names its rules and gi
         "fail/lib/disable-empty-quoted.ts",
         "fail/lib/disable-next-line-empty-quoted.ts",
         "fail/lib/disable-line-comma.ts",
+        "fail/lib/disable-proto.ts",
+        "fail/lib/disable-next-line-proto.ts",
       ]);
       // `""`, `''` and `,` leave ESLint no rule name, which it reads as every rule.
       for (const [fixture, directive] of [
@@ -96,6 +98,21 @@ describe("vllnt/require-disable-reason: a disable comment names its rules and gi
       assert.deepEqual(results.get("fail/lib/disable-guard-single-quoted.ts"), [
         "vllnt/require-disable-reason: `eslint-disable 'vllnt/require-disable-reason'` turns off a foundation guard. The `vllnt/*` rules cannot be disabled in code; fix the code, or change the preset if the rule is wrong.",
       ]);
+      // ESLint 9 reads a list of only `__proto__` as every rule (ESLint 10 reports an unknown
+      // rule instead), so the guard reports it on both; ESLint 10 adds its own errors.
+      for (const [fixture, directive] of [
+        ["disable-proto", "eslint-disable"],
+        ["disable-next-line-proto", "eslint-disable-next-line"],
+      ]) {
+        assert.ok(
+          results
+            .get(`fail/lib/${fixture}.ts`)
+            ?.includes(
+              `vllnt/require-disable-reason: \`${directive}\` turns off every rule. Name the rules and give a reason: \`${directive} <rule> -- <why this case is safe>\`.`,
+            ),
+          JSON.stringify(results.get(`fail/lib/${fixture}.ts`)),
+        );
+      }
       // `/* global Math: writable */` would let `Math = {}` pass no-global-assign.
       assert.deepEqual(results.get("fail/lib/inline-global.ts"), ["vllnt/require-disable-reason: Inline configs (`eslint`, `global`, `exported`) are not allowed: they change lint results for the whole file with no reason. Use `eslint-disable-next-line <rule> -- <why this case is safe>`, or change eslint.config."]);
       assert.deepEqual(results.get("fail/lib/inline-exported.ts"), ["vllnt/require-disable-reason: Inline configs (`eslint`, `global`, `exported`) are not allowed: they change lint results for the whole file with no reason. Use `eslint-disable-next-line <rule> -- <why this case is safe>`, or change eslint.config."]);

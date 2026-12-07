@@ -6,8 +6,8 @@
  * an inline config (`/* eslint no-debugger: "off" *\/`, `/* global x: writable *\/`,
  * `/* exported x *\/`), which changes lint results for the whole file with no reason, and a disable comment that names a
  * `vllnt/*` rule, which would turn this guard off.
- * An inline config that turns this rule itself off stops the rule from running,
- * so no rule can report it; that case is left to review and release checks.
+ * An inline config that turns this rule itself off, or down to a warning,
+ * stops it from running or from failing lint, so no rule can report it; that case is left to review and release checks.
  * The disable comments are read with ESLint's own directive parser
  * (`sourceCode.getDisableDirectives()`), so a comment ESLint ignores, such as
  * `// eslint-disable` in a line comment, is ignored here too.
@@ -63,11 +63,13 @@ function checkInlineConfig(context, comment) {
  */
 function problem({ justification, value }) {
   // The same parsing as ESLint: split on commas, strip matching quotes, drop
-  // empty names. No name left (``, `""`, `,`) means every rule.
+  // empty names. No name left (``, `""`, `,`) means every rule. ESLint 9
+  // collects the names in a plain object, where `__proto__` adds no key, so a
+  // list of only `__proto__` also means every rule there.
   const names = value
     .split(",")
     .map((name) => name.trim().replace(QUOTED, "$2"))
-    .filter(Boolean);
+    .filter((name) => name !== "" && name !== "__proto__");
   if (names.length === 0) return "missingRules";
   if (names.some((name) => name.startsWith("vllnt/"))) return "guardDisabled";
   if (!HAS_LETTER.test(justification)) return "missingReason";
