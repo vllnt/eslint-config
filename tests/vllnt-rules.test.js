@@ -71,10 +71,24 @@ describe("vllnt/require-disable-reason: a disable comment names its rules and gi
         "fail/lib/inline-config-off.ts",
         "fail/lib/disable-guard.ts",
         "fail/lib/disable-reason-no-letter.ts",
+        "fail/lib/disable-guard-quoted.ts",
+        "fail/lib/disable-guard-single-quoted.ts",
+        "fail/lib/inline-global.ts",
+        "fail/lib/inline-exported.ts",
       ]);
+      // ESLint strips quotes around rule names, so a quoted vllnt rule is still a vllnt rule.
+      assert.deepEqual(results.get("fail/lib/disable-guard-quoted.ts"), [
+        'vllnt/require-disable-reason: `eslint-disable "vllnt/require-disable-reason"` turns off a foundation guard. The `vllnt/*` rules cannot be disabled in code; fix the code, or change the preset if the rule is wrong.',
+      ]);
+      assert.deepEqual(results.get("fail/lib/disable-guard-single-quoted.ts"), [
+        "vllnt/require-disable-reason: `eslint-disable 'vllnt/require-disable-reason'` turns off a foundation guard. The `vllnt/*` rules cannot be disabled in code; fix the code, or change the preset if the rule is wrong.",
+      ]);
+      // `/* global Math: writable */` would let `Math = {}` pass no-global-assign.
+      assert.deepEqual(results.get("fail/lib/inline-global.ts"), ["vllnt/require-disable-reason: Inline configs (`eslint`, `global`, `exported`) are not allowed: they change lint results for the whole file with no reason. Use `eslint-disable-next-line <rule> -- <why this case is safe>`, or change eslint.config."]);
+      assert.deepEqual(results.get("fail/lib/inline-exported.ts"), ["vllnt/require-disable-reason: Inline configs (`eslint`, `global`, `exported`) are not allowed: they change lint results for the whole file with no reason. Use `eslint-disable-next-line <rule> -- <why this case is safe>`, or change eslint.config."]);
       // inline-config-off.ts turns no-debugger off with a reason; the debugger statement must not pass silently.
       assert.deepEqual(results.get("fail/lib/inline-config-off.ts"), [
-        "vllnt/require-disable-reason: Inline rule configs are not allowed: they change a rule for the whole file with no reason. Use `eslint-disable-next-line <rule> -- <why this case is safe>`, or change eslint.config.",
+        "vllnt/require-disable-reason: Inline configs (`eslint`, `global`, `exported`) are not allowed: they change lint results for the whole file with no reason. Use `eslint-disable-next-line <rule> -- <why this case is safe>`, or change eslint.config.",
       ]);
       // disable-guard.ts turns the guard off with a reason, then disables no-console with none.
       assert.deepEqual(results.get("fail/lib/disable-guard.ts"), [
@@ -118,7 +132,7 @@ describe("linterOptions: unused disable comments and inline configs are errors",
       );
       assert.deepEqual(found, [
         "fail/lib/unused-disable.ts: null: 2: Unused eslint-disable directive (no problems were reported from 'no-console').",
-        "fail/lib/unused-inline-config.ts: vllnt/require-disable-reason: 2: Inline rule configs are not allowed: they change a rule for the whole file with no reason. Use `eslint-disable-next-line <rule> -- <why this case is safe>`, or change eslint.config.",
+        "fail/lib/unused-inline-config.ts: vllnt/require-disable-reason: 2: Inline configs (`eslint`, `global`, `exported`) are not allowed: they change lint results for the whole file with no reason. Use `eslint-disable-next-line <rule> -- <why this case is safe>`, or change eslint.config.",
         "fail/lib/unused-inline-config.ts: null: 2: Unused inline config ('no-console' is already configured to 'error').",
       ]);
     });

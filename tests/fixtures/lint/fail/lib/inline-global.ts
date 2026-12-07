@@ -1,0 +1,2 @@
+/* global Math: writable */
+Math = {};
