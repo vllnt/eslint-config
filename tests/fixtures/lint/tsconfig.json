@@ -1,14 +1,25 @@
 {
   "compilerOptions": {
     "allowJs": true,
+    "exactOptionalPropertyTypes": true,
+    "isolatedModules": true,
     "jsx": "preserve",
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "noEmit": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noUncheckedIndexedAccess": true,
     "skipLibCheck": true,
     "strict": true,
     "target": "ES2024",
     "types": []
   },
-  "include": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.jsx"]
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.mts",
+    "**/*.jsx"
+  ]
 }

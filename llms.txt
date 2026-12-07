@@ -41,7 +41,10 @@ default export; the root entry has named exports only. Full table:
 - `@vllnt/eslint-config/nextjs`: `nextjs`
 - `@vllnt/eslint-config/react`: `react`
 - `@vllnt/eslint-config/nodejs`: `nodejs`
-- `@vllnt/eslint-config/convex`: `convex`
+- `@vllnt/eslint-config/convex-node`: `convexNode` (the full Convex backend config: `nodejs`,
+  `convex`, the shared ignores, every `_generated/` folder, and the Convex adjustments for
+  file names, API names, `null` and `for...of` with `await`)
+- `@vllnt/eslint-config/convex`: `convex` (addition with no base rules; use `convexNode`)
 - `@vllnt/eslint-config/turbo`: `turbo` (addition)
 - `@vllnt/eslint-config/boundaries`: `boundaries` (addition; needs `settings["boundaries/elements"]`,
   `boundaries/element-types` options and an `import/resolver` that handles `.ts`)
@@ -61,10 +64,18 @@ for every file ESLint lints, `.js` config files included, so every linted file m
 in a `tsconfig.json` or ignored. Without the `ignores` entry, `eslint .` fails with
 `Parsing error: .../eslint.config.js was not found by the project service`.
 
+## Foundation checks
+
+Every language preset (`base`, `nodejs`, `react`, `nextjs`, `convexNode`) requires each
+`eslint-disable` comment to name its rules and give a reason after ` -- `
+(`vllnt/require-disable-reason`), reports unused disable comments and inline configs as
+errors, and, with type information, reports each checking flag of the `@vllnt/typescript`
+base tsconfig that the TypeScript program turns off (`vllnt/foundation-tsconfig`).
+
 ## Errors and limits
 
 Every message this package defines (the presets' `no-restricted-syntax` messages and the
-bundled `convex-rules`), with its cause and fix, and common setup errors:
+bundled `convex-rules` and `vllnt` rules), with its cause and fix, and common setup errors:
 [Errors and fixes](./README.md#errors-and-fixes). Hard limits and rules that silently do
 nothing (`.tsx` and `.jsx` naming, `app/api` routes, css-modules, `src/component/`
 filenames, `boundaries` rules without options, TypeScript 5.9 from `@convex-dev/eslint-plugin`):

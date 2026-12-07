@@ -5,12 +5,13 @@
  * @packageDocumentation
  * @see https://oss.vllnt.com/packages/eslint-config
  */
-export { nextjs } from "./nextjs.js";
-export { convex } from "./convex.js";
-export { nodejs } from "./nodejs.js";
-export { react } from "./react.js";
 export { base } from "./base.js";
-export { turbo } from "./turbo.js";
 export { boundaries } from "./boundaries.js";
-export { playwright } from "./playwright.js";
+export { convex } from "./convex.js";
+export { convexNode } from "./convex-node.js";
 export { ignores } from "./ignores.js";
+export { nextjs } from "./nextjs.js";
+export { nodejs } from "./nodejs.js";
+export { playwright } from "./playwright.js";
+export { react } from "./react.js";
+export { turbo } from "./turbo.js";

@@ -1,37 +1,55 @@
-import eslint from '@eslint/js'
-import tseslint from 'typescript-eslint'
-import nextPlugin from '@next/eslint-plugin-next'
-import { goodPractices, goodPracticesTsx, goodPracticesTest } from './core/good-practices.js'
-import { imports } from './core/imports.js'
-import { format } from './core/format.js'
-import { unicornConfig, unicornTsx, unicornFilename } from './core/unicorn.js'
+import eslint from "@eslint/js";
+import nextPlugin from "@next/eslint-plugin-next";
+import { defineConfig } from "eslint/config";
+import tseslint from "typescript-eslint";
+
+import { format } from "./core/format.js";
+import { foundation } from "./core/foundation.js";
 import {
+  goodPractices,
+  goodPracticesTest,
+  goodPracticesTsx,
+} from "./core/good-practices.js";
+import { imports } from "./core/imports.js";
+import { reactConfig } from "./core/react.js";
+import {
+  ANY_FORMAT,
   namingConvention,
   typescriptConfig,
-  typescriptTsx,
-  typescriptTest,
   typescriptDecorator,
-} from './core/typescript.js'
-import { reactConfig } from './core/react.js'
+  typescriptTest,
+  typescriptTsx,
+} from "./core/typescript.js";
+import { unicornConfig, unicornFilename, unicornTsx } from "./core/unicorn.js";
 
 // The methods Next.js 16 accepts as route handler exports (route.md).
-const HTTP_METHODS = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']
-const httpMethodPattern = HTTP_METHODS.join('|')
+const HTTP_METHODS = [
+  "GET",
+  "HEAD",
+  "POST",
+  "PUT",
+  "PATCH",
+  "DELETE",
+  "OPTIONS",
+];
+const httpMethodPattern = HTTP_METHODS.join("|");
 // `generateStaticParams` is the one other function a route file may export;
 // the segment config exports (`dynamic`, `revalidate`, `runtime`, ...) are
 // camelCase constants, so the base naming rule already accepts them.
-const routeFunctionPattern = [...HTTP_METHODS, 'generateStaticParams'].join('|')
-const routeExportMessage = `Only the HTTP method handlers (${HTTP_METHODS.join(', ')}) and generateStaticParams may be exported as functions from route.ts`
+const routeFunctionPattern = [...HTTP_METHODS, "generateStaticParams"].join(
+  "|",
+);
+const routeExportMessage = `Only the HTTP method handlers (${HTTP_METHODS.join(", ")}) and generateStaticParams may be exported as functions from route.ts`;
 
 /**
  * Next.js preset: everything in `react` plus @next/eslint-plugin-next (recommended and core web vitals at `error`), App Router route handler names and Next.js build output ignores.
  */
-export const nextjs = tseslint.config(
+export const nextjs = defineConfig(
   {
     // Next.js build output and generated files: the defaults of `eslint-config-next`.
     // Generic names match only at the config root so a source folder called
     // `build` or `out` deeper in the tree stays linted.
-    ignores: ['**/.next/**', '**/next-env.d.ts', 'build/**', 'out/**'],
+    ignores: ["**/.next/**", "**/next-env.d.ts", "build/**", "out/**"],
   },
   eslint.configs.recommended,
   ...tseslint.configs.strictTypeChecked,
@@ -45,20 +63,21 @@ export const nextjs = tseslint.config(
   },
   {
     plugins: {
-      '@next/next': nextPlugin,
+      "@next/next": nextPlugin,
     },
     rules: {
       ...Object.fromEntries(
         Object.entries({
           ...nextPlugin.configs.recommended.rules,
-          ...nextPlugin.configs['core-web-vitals'].rules,
+          ...nextPlugin.configs["core-web-vitals"].rules,
         }).map(([rule, config]) => [
           rule,
-          config === 'warn' ? 'error' : config,
+          config === "warn" ? "error" : config,
         ]),
       ),
     },
   },
+  foundation,
   goodPractices,
   goodPracticesTsx,
   goodPracticesTest,
@@ -73,47 +92,50 @@ export const nextjs = tseslint.config(
   typescriptDecorator,
   reactConfig,
   {
-    files: ['**/app/**/page.{js,jsx,ts,tsx}', '**/app/**/layout.{js,jsx,ts,tsx}'],
+    files: [
+      "**/app/**/page.{js,jsx,ts,tsx}",
+      "**/app/**/layout.{js,jsx,ts,tsx}",
+    ],
     rules: {
-      'max-lines-per-function': 'off',
+      "max-lines-per-function": "off",
     },
   },
   {
-    // Route handlers are named after the HTTP method, so accept exactly those
-    // exported function names; every other name keeps the base convention.
+    // Route handlers are named after the HTTP method, so accept those exported
+    // function names and no others; every other name keeps the base convention.
     // Not `.tsx`: `typescriptTsx` already accepts PascalCase functions there
     // (so `GET` passes), and a rule here would replace it, not add to it.
-    files: ['**/app/**/route.{js,jsx,ts}'],
+    files: ["**/app/**/route.{js,jsx,ts}"],
     rules: {
-      '@typescript-eslint/naming-convention': [
-        'error',
+      "@typescript-eslint/naming-convention": [
+        "error",
         ...namingConvention,
         {
-          selector: 'function',
-          modifiers: ['exported'],
-          format: null,
-          filter: { regex: `^(${httpMethodPattern})$`, match: true },
+          filter: { match: true, regex: `^(${httpMethodPattern})$` },
+          format: ANY_FORMAT,
+          modifiers: ["exported"],
+          selector: "function",
         },
       ],
     },
   },
   {
-    files: ['**/app/api/**/route.{js,jsx,ts,tsx}'],
+    files: ["**/app/api/**/route.{js,jsx,ts,tsx}"],
     rules: {
-      '@typescript-eslint/naming-convention': 'off',
-      'no-restricted-syntax': [
-        'error',
+      "@typescript-eslint/naming-convention": "off",
+      "no-restricted-syntax": [
+        "error",
         {
-          selector: `ExportNamedDeclaration > FunctionDeclaration:not([id.name=/^(${routeFunctionPattern})$/])`,
           message: routeExportMessage,
+          selector: `ExportNamedDeclaration > FunctionDeclaration:not([id.name=/^(${routeFunctionPattern})$/])`,
         },
         {
-          selector: `ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[init.type=/^(ArrowFunctionExpression|FunctionExpression)$/]:not([id.name=/^(${routeFunctionPattern})$/])`,
           message: routeExportMessage,
+          selector: `ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[init.type=/^(ArrowFunctionExpression|FunctionExpression)$/]:not([id.name=/^(${routeFunctionPattern})$/])`,
         },
       ],
     },
   },
-)
+);
 
-export default nextjs
+export default nextjs;

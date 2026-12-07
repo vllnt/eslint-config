@@ -4,57 +4,61 @@
  * in their configuration object.
  */
 
-import { getConvexFactory } from './_utils.js'
+import { getConvexFactory } from "./_utils.js";
 
 /**
- * @param {import("estree").ObjectExpression} objNode
+ * @typedef {Extract<import("eslint").Rule.Node, { type: "CallExpression" }>["arguments"][number]} Argument
+ */
+
+/**
+ * @param {Extract<Argument, { type: "ObjectExpression" }>} objectNode
  * @param {string} keyName
  * @returns {boolean}
  */
-function hasProperty(objNode, keyName) {
-  return objNode.properties.some(
-    (prop) =>
-      prop.type === 'Property' &&
-      !prop.computed &&
-      ((prop.key.type === 'Identifier' && prop.key.name === keyName) ||
-        (prop.key.type === 'Literal' && prop.key.value === keyName)),
-  )
+function hasProperty(objectNode, keyName) {
+  return objectNode.properties.some(
+    (property) =>
+      property.type === "Property" &&
+      !property.computed &&
+      ((property.key.type === "Identifier" && property.key.name === keyName) ||
+        (property.key.type === "Literal" && property.key.value === keyName)),
+  );
 }
 
 /** @type {import("eslint").Rule.RuleModule} */
 const rule = {
-  meta: {
-    type: 'problem',
-    docs: {
-      description:
-        'All Convex factory functions must include a `returns` validator in their config object',
-    },
-    messages: {
-      missingReturns:
-        'Convex {{factoryType}}() must have a `returns` validator. Add `returns: v.null()` or the appropriate validator.',
-    },
-    schema: [],
-  },
-
   create(context) {
     return {
       CallExpression(node) {
-        const factory = getConvexFactory(node)
-        if (!factory) return
+        const factory = getConvexFactory(node);
+        if (!factory) return;
 
-        const configArg = node.arguments[0]
-        if (!configArg || configArg.type !== 'ObjectExpression') return
+        const configArgument = node.arguments[0];
+        if (configArgument?.type !== "ObjectExpression") return;
 
-        if (!hasProperty(configArg, 'returns')) {
+        if (!hasProperty(configArgument, "returns")) {
           context.report({
-            node,
-            messageId: 'missingReturns',
             data: { factoryType: factory.factoryType },
-          })
+            messageId: "missingReturns",
+            node,
+          });
         }
       },
-    }
+    };
   },
-}
 
-export default rule
+  meta: {
+    docs: {
+      description:
+        "All Convex factory functions must include a `returns` validator in their config object",
+    },
+    messages: {
+      missingReturns:
+        "Convex {{factoryType}}() must have a `returns` validator. Add `returns: v.null()` or the appropriate validator.",
+    },
+    schema: [],
+    type: "problem",
+  },
+};
+
+export default rule;

@@ -13,8 +13,9 @@
  * import { convex } from '@vllnt/eslint-config/convex'
  * export default [...convex]
  */
-import tseslint from "typescript-eslint";
 import convexPlugin from "@convex-dev/eslint-plugin";
+import tseslint from "typescript-eslint";
+
 import convexRulesPlugin from "./convex-plugin.js";
 
 const CONVEX_SOURCE = ["**/convex/**/*.ts", "**/src/component/**/*.ts"];
@@ -33,8 +34,8 @@ const CONVEX_EXCLUDED = [
 export const convex = [
   {
     plugins: {
-      "@typescript-eslint": tseslint.plugin,
       "@convex-dev": convexPlugin,
+      "@typescript-eslint": tseslint.plugin,
       "convex-rules": convexRulesPlugin,
     },
   },
@@ -50,27 +51,27 @@ export const convex = [
       },
     },
     rules: {
+      "@convex-dev/explicit-table-ids": "error",
+      "@convex-dev/import-wrong-runtime": "error",
       // Official @convex-dev plugin rules retained from version 1.
       "@convex-dev/no-old-registered-function-syntax": "error",
       "@convex-dev/require-args-validator": "error",
-      "@convex-dev/explicit-table-ids": "error",
-      "@convex-dev/import-wrong-runtime": "error",
-
-      // Structure
-      "convex-rules/standard-filenames": "error",
-      "convex-rules/namespace-separation": "error",
-      "convex-rules/snake-case-filenames": "error",
-
-      // Type safety
-      "convex-rules/no-bare-v-any": "error",
-      "convex-rules/require-returns-validator": "error",
-
-      // Query optimization
-      "convex-rules/no-query-in-loop": "error",
-      "convex-rules/no-filter-on-query": "error",
 
       // Explicit return types on Convex functions
       "@typescript-eslint/explicit-module-boundary-types": "error",
+      "convex-rules/namespace-separation": "error",
+      // Type safety
+      "convex-rules/no-bare-v-any": "error",
+
+      "convex-rules/no-filter-on-query": "error",
+      // Query optimization
+      "convex-rules/no-query-in-loop": "error",
+
+      "convex-rules/require-returns-validator": "error",
+      "convex-rules/snake-case-filenames": "error",
+
+      // Structure
+      "convex-rules/standard-filenames": "error",
     },
   },
 
@@ -87,8 +88,8 @@ export const convex = [
       "**/src/component/**/convex.config.ts",
     ],
     rules: {
-      "convex-rules/snake-case-filenames": "off",
       "@typescript-eslint/explicit-module-boundary-types": "off",
+      "convex-rules/snake-case-filenames": "off",
     },
   },
 
@@ -96,9 +97,9 @@ export const convex = [
   {
     files: ["**/convex/migrations/**", "**/src/component/migrations/**"],
     rules: {
-      "convex-rules/standard-filenames": "off",
       "convex-rules/namespace-separation": "off",
       "convex-rules/no-query-in-loop": "off",
+      "convex-rules/standard-filenames": "off",
     },
   },
 ];

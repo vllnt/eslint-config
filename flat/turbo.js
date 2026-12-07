@@ -1,4 +1,4 @@
-import turboPlugin from 'eslint-plugin-turbo'
+import turboPlugin from "eslint-plugin-turbo";
 
 /**
  * Turborepo addition: eslint-plugin-turbo recommended rules. Spread it after a language preset.
@@ -12,6 +12,6 @@ export const turbo = [
       ...turboPlugin.configs.recommended.rules,
     },
   },
-]
+];
 
-export default turbo
+export default turbo;

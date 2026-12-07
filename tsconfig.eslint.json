@@ -1,0 +1,24 @@
+// Type information for `pnpm lint`, which lints the shipped flat/ sources and
+// eslint.config.js; not shipped. checkJs stays off: the files are linted, not
+// type-checked. The checking flags are those of the @vllnt/typescript base,
+// which `vllnt/foundation-tsconfig` requires.
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false,
+    "exactOptionalPropertyTypes": true,
+    "isolatedModules": true,
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "noEmit": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "target": "es2024",
+    "types": ["node"]
+  },
+  "include": ["eslint.config.js", "flat/**/*.js"]
+}

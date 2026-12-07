@@ -1,48 +1,67 @@
-import functionalPlugin from 'eslint-plugin-functional'
-import writeGoodCommentsPlugin from 'eslint-plugin-write-good-comments'
-import { withLegacyContext } from './compat.js'
+import functionalPlugin from "eslint-plugin-functional";
+import writeGoodCommentsImport from "eslint-plugin-write-good-comments";
+
+import { withLegacyContext } from "./compat.js";
+
+// The plugin ships no types.
+const writeGoodCommentsPlugin =
+  /** @type {{ rules: Record<string, import("eslint").Rule.RuleModule> }} */ (
+    writeGoodCommentsImport
+  );
+
+// Test, spec and e2e files in every language the presets lint.
+export const TEST_FILES = ["**/*.{test,spec,e2e}.{ts,tsx,mts,cts,js,mjs}"];
 
 export const goodPractices = {
   plugins: {
     functional: functionalPlugin,
-    'write-good-comments': withLegacyContext(writeGoodCommentsPlugin),
+    "write-good-comments": withLegacyContext(writeGoodCommentsPlugin),
   },
   rules: {
-    'no-unreachable-loop': 'error',
-    'prefer-const': 'error',
-    'no-async-promise-executor': 'error',
-    'no-console': ['error', { allow: ['debug', 'error', 'info', 'warn'] }],
-    'write-good-comments/write-good-comments': 'error',
-    'max-params': ['error', 3],
-    'max-lines-per-function': [
-      'error',
+    "functional/functional-parameters": [
+      "error",
+      {
+        allowArgumentsKeyword: false,
+        allowRestParameter: true,
+        enforceParameterCount: false,
+      },
+    ],
+    "functional/no-loop-statements": "error",
+    "functional/readonly-type": ["error", "keyword"],
+    "max-depth": ["error", 3],
+    "max-lines-per-function": [
+      "error",
       {
         max: 30,
         skipBlankLines: true,
         skipComments: true,
       },
     ],
-    'no-param-reassign': 'error',
-    'max-depth': ['error', 3],
-    'functional/no-loop-statements': 'error',
-    'functional/functional-parameters': [
-      'error',
+    "max-params": ["error", 3],
+    "no-async-promise-executor": "error",
+    "no-console": ["error", { allow: ["debug", "error", "info", "warn"] }],
+    "no-param-reassign": "error",
+    "no-unreachable-loop": "error",
+    "prefer-const": "error",
+    // The passive-voice check flags the usual wording of API docs ("is
+    // returned"), and the word lists flag code and domain words. The weasel and
+    // wordy checks stay on for every other word.
+    "write-good-comments/write-good-comments": [
+      "error",
       {
-        allowRestParameter: true,
-        allowArgumentsKeyword: false,
-        enforceParameterCount: false,
+        passive: false,
+        whitelist: ["only", "Only", "purchase", "typeof", "validate"],
       },
     ],
-    'functional/readonly-type': ['error', 'keyword'],
   },
-}
+};
 
 // `.jsx` components get the same overrides as `.tsx` ones (react and nextjs only).
 export const goodPracticesTsx = {
-  files: ['**/*.tsx', '**/*.jsx'],
+  files: ["**/*.tsx", "**/*.jsx"],
   rules: {
-    'max-lines-per-function': [
-      'error',
+    "max-lines-per-function": [
+      "error",
       {
         max: 70,
         skipBlankLines: true,
@@ -50,11 +69,11 @@ export const goodPracticesTsx = {
       },
     ],
   },
-}
+};
 
 export const goodPracticesTest = {
-  files: ['**/*.test.ts', '**/*.spec.ts', '**/*.e2e.ts'],
+  files: TEST_FILES,
   rules: {
-    'max-lines-per-function': 'off',
+    "max-lines-per-function": "off",
   },
-}
+};
