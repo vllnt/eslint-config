@@ -10,15 +10,15 @@
 export const ignores = [
   {
     ignores: [
-      '**/.turbo/**',
-      '**/.worktrees/**',
-      '**/coverage/**',
-      '**/playwright-report/**',
-      '**/test-results/**',
-      'build/**',
-      'dist/**',
+      "**/.turbo/**",
+      "**/.worktrees/**",
+      "**/coverage/**",
+      "**/playwright-report/**",
+      "**/test-results/**",
+      "build/**",
+      "dist/**",
     ],
   },
-]
+];
 
-export default ignores
+export default ignores;

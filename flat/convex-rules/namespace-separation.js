@@ -6,85 +6,79 @@
  *   - action / internalAction -> actions.ts or node_actions.ts
  */
 
-import { getConvexFactory, getBasename, getFilename } from './_utils.js'
+import { getBasename, getConvexFactory, getFilename } from "./_utils.js";
 
 /**
  * @param {string} factoryType
- * @returns {{ expectedFile: string; isAllowed: (basename: string) => boolean } | null}
+ * @returns {{ expectedFile: string; isAllowed: (basename: string) => boolean } | undefined}
  */
 function getAllowedFile(factoryType) {
   switch (factoryType) {
-    case 'query':
-    case 'internalQuery':
+    case "query":
+    case "internalQuery":
       return {
-        expectedFile: 'queries.ts',
-        isAllowed: (b) => b === 'queries.ts',
-      }
-    case 'mutation':
-    case 'internalMutation':
+        expectedFile: "queries.ts",
+        isAllowed: (b) => b === "queries.ts",
+      };
+    case "mutation":
+    case "internalMutation":
       return {
-        expectedFile: 'mutations.ts or internal_mutations.ts',
-        isAllowed: (b) => b === 'mutations.ts' || b === 'internal_mutations.ts',
-      }
-    case 'action':
-    case 'internalAction':
+        expectedFile: "mutations.ts or internal_mutations.ts",
+        isAllowed: (b) => b === "mutations.ts" || b === "internal_mutations.ts",
+      };
+    case "action":
+    case "internalAction":
       return {
-        expectedFile: 'actions.ts or node_actions.ts',
-        isAllowed: (b) => b === 'actions.ts' || b === 'node_actions.ts',
-      }
+        expectedFile: "actions.ts or node_actions.ts",
+        isAllowed: (b) => b === "actions.ts" || b === "node_actions.ts",
+      };
     default:
-      return null
+      return;
   }
 }
 
 /** @type {import("eslint").Rule.RuleModule} */
 const rule = {
+  create(context) {
+    const filename = getFilename(context);
+    const basename = getBasename(filename);
+
+    return {
+      ExportNamedDeclaration(node) {
+        const decl = node.declaration;
+        if (decl?.type !== "VariableDeclaration") return;
+
+        decl.declarations.forEach((declarator) => {
+          const factory = declarator.init && getConvexFactory(declarator.init);
+          const allowed = factory && getAllowedFile(factory.factoryType);
+          if (!factory || !allowed || allowed.isAllowed(basename)) return;
+
+          context.report({
+            data: {
+              actualFile: basename,
+              expectedFile: allowed.expectedFile,
+              factoryType: factory.factoryType,
+            },
+            messageId: "wrongNamespace",
+            node: declarator,
+          });
+        });
+      },
+    };
+  },
+
   meta: {
-    type: 'problem',
     docs: {
       description:
-        'Convex factory functions must be in their designated namespace files',
+        "Convex factory functions must be in their designated namespace files",
     },
     messages: {
       wrongNamespace:
         '{{factoryType}}() exports must be in {{expectedFile}}, not "{{actualFile}}". Move this function to the correct file.',
     },
     schema: [],
+    type: "problem",
   },
+};
 
-  create(context) {
-    const filename = getFilename(context)
-    const basename = getBasename(filename)
-
-    return {
-      ExportNamedDeclaration(node) {
-        const decl = node.declaration
-        if (!decl || decl.type !== 'VariableDeclaration') return
-
-        for (const declarator of decl.declarations) {
-          const init = declarator.init
-          if (!init) continue
-          const factory = getConvexFactory(init)
-          if (!factory) continue
-
-          const allowed = getAllowedFile(factory.factoryType)
-          if (!allowed) continue
-
-          if (!allowed.isAllowed(basename)) {
-            context.report({
-              node: declarator,
-              messageId: 'wrongNamespace',
-              data: {
-                factoryType: factory.factoryType,
-                expectedFile: allowed.expectedFile,
-                actualFile: basename,
-              },
-            })
-          }
-        }
-      },
-    }
-  },
-}
-
-export default rule
+export default rule;

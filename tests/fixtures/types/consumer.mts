@@ -3,6 +3,7 @@ import {
   base,
   boundaries,
   convex,
+  convexNode,
   ignores,
   nextjs,
   nodejs,
@@ -12,6 +13,7 @@ import {
 } from "@vllnt/eslint-config";
 import boundariesDefault from "@vllnt/eslint-config/boundaries";
 import convexDefault from "@vllnt/eslint-config/convex";
+import convexNodeDefault from "@vllnt/eslint-config/convex-node";
 import nextjsDefault from "@vllnt/eslint-config/nextjs";
 import ignoresDefault from "@vllnt/eslint-config/ignores";
 import nodejsDefault from "@vllnt/eslint-config/nodejs";
@@ -23,6 +25,7 @@ const config: Linter.Config[] = [
   ...base,
   ...boundaries,
   ...convex,
+  ...convexNode,
   ...ignores,
   ...nextjs,
   ...nodejs,
@@ -31,6 +34,7 @@ const config: Linter.Config[] = [
   ...turbo,
   ...boundariesDefault,
   ...convexDefault,
+  ...convexNodeDefault,
   ...ignoresDefault,
   ...nextjsDefault,
   ...nodejsDefault,

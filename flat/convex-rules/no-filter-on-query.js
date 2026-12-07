@@ -12,74 +12,74 @@
  */
 
 /**
- * @param {import("estree").Expression} node
+ * @param {Extract<import("eslint").Rule.Node, { type: "MemberExpression" }>["object"]} node
  * @returns {boolean}
  */
 function chainContainsQuery(node) {
-  if (!node) return false
+  if (!node) return false;
 
-  if (node.type === 'CallExpression') {
-    const { callee } = node
+  if (node.type === "CallExpression") {
+    const { callee } = node;
     if (
-      callee.type === 'MemberExpression' &&
+      callee.type === "MemberExpression" &&
       !callee.computed &&
-      callee.property.type === 'Identifier' &&
-      callee.property.name === 'query'
+      callee.property.type === "Identifier" &&
+      callee.property.name === "query"
     ) {
-      return true
+      return true;
     }
-    if (callee.type === 'MemberExpression') {
-      return chainContainsQuery(callee.object)
+    if (callee.type === "MemberExpression") {
+      return chainContainsQuery(callee.object);
     }
-    return false
+    return false;
   }
 
-  if (node.type === 'MemberExpression') {
-    return chainContainsQuery(node.object)
+  if (node.type === "MemberExpression") {
+    return chainContainsQuery(node.object);
   }
 
-  return false
+  return false;
 }
 
 /** @type {import("eslint").Rule.RuleModule} */
 const rule = {
+  create(context) {
+    return {
+      CallExpression(node) {
+        const { callee } = node;
+
+        if (
+          callee.type !== "MemberExpression" ||
+          callee.computed ||
+          callee.property.type !== "Identifier" ||
+          callee.property.name !== "filter"
+        ) {
+          return;
+        }
+
+        const receiver = callee.object;
+        if (chainContainsQuery(receiver)) {
+          context.report({
+            messageId: "noFilterOnQuery",
+            node,
+          });
+        }
+      },
+    };
+  },
+
   meta: {
-    type: 'problem',
     docs: {
       description:
-        'Disallow .filter() on Convex queries — use .withIndex() for indexed lookups',
+        "Disallow .filter() on Convex queries — use .withIndex() for indexed lookups",
     },
     messages: {
       noFilterOnQuery:
         "Don't use .filter() on Convex queries — it causes full table scans. Use .withIndex() instead.",
     },
     schema: [],
+    type: "problem",
   },
+};
 
-  create(context) {
-    return {
-      CallExpression(node) {
-        const { callee } = node
-
-        if (
-          callee.type !== 'MemberExpression' ||
-          callee.computed ||
-          callee.property.type !== 'Identifier' ||
-          callee.property.name !== 'filter'
-        ) {
-          return
-        }
-
-        const receiver = callee.object
-        if (chainContainsQuery(receiver)) {
-          context.report({
-            node,
-            messageId: 'noFilterOnQuery',
-          })
-        }
-      },
-    }
-  },
-}
-
-export default rule
+export default rule;

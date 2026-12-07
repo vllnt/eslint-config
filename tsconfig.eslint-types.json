@@ -1,0 +1,6 @@
+// Type information for linting the shipped flat/*.d.ts files. They need their
+// own program: TypeScript leaves `x.js` out of a program that includes `x.d.ts`.
+{
+  "extends": "./tsconfig.eslint.json",
+  "include": ["flat/**/*.d.ts"]
+}

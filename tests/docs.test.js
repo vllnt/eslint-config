@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import convexRules from "../flat/convex-plugin.js";
 import * as presets from "../flat/index.js";
+import vllntRules from "../flat/vllnt-plugin.js";
 import { ESLint } from "./eslint.js";
 
 // Keeps README.md, llms.txt, package.json and the TSDoc of every export in the
@@ -71,7 +72,25 @@ const ECOSYSTEM = `## Ecosystem
 
 // A clean source file for the example projects: every preset must pass it.
 const SAMPLE = "export const sum = (left: number, right: number): number => left + right;\n";
-const SAMPLE_TSCONFIG = `${JSON.stringify({ compilerOptions: { noEmit: true, skipLibCheck: true, strict: true }, include: ["src"] }, undefined, 2)}\n`;
+// The checking flags of the @vllnt/typescript base tsconfig, so `vllnt/foundation-tsconfig` passes.
+const SAMPLE_TSCONFIG = `${JSON.stringify(
+  {
+    compilerOptions: {
+      exactOptionalPropertyTypes: true,
+      isolatedModules: true,
+      noEmit: true,
+      noFallthroughCasesInSwitch: true,
+      noImplicitOverride: true,
+      noImplicitReturns: true,
+      noUncheckedIndexedAccess: true,
+      skipLibCheck: true,
+      strict: true,
+    },
+    include: ["src"],
+  },
+  undefined,
+  2,
+)}\n`;
 
 // Built from parts so this file does not contain the banned domain itself.
 const BANNED_DOMAIN = ["vllnt", "ai"].join(".");
@@ -278,12 +297,16 @@ describe("docs: API and errors are complete", () => {
       }
     }
     const missing = [...messages].filter((message) => !errors.includes(message));
-    // Each convex-rules row names the messageId and the message ESLint prints,
+    // Each convex-rules and vllnt row names the messageId and the message ESLint prints,
     // with every `{{name}}` placeholder written as `<name>`.
     const rows = errors.split("\n");
-    for (const [rule, { meta }] of Object.entries(convexRules.rules)) {
+    const pluginRules = [
+      ...Object.entries(convexRules.rules).map(([rule, module_]) => [`convex-rules/${rule}`, module_]),
+      ...Object.entries(vllntRules.rules).map(([rule, module_]) => [`vllnt/${rule}`, module_]),
+    ];
+    for (const [rule, { meta }] of /** @type {[string, import("eslint").Rule.RuleModule][]} */ (pluginRules)) {
       for (const [messageId, text] of Object.entries(meta?.messages ?? {})) {
-        const row = rows.find((line) => line.includes(`\`${messageId}\` (\`convex-rules/${rule}\`)`));
+        const row = rows.find((line) => line.includes(`\`${messageId}\` (\`${rule}\`)`));
         const printed = text.replaceAll(/\{\{\s*(\w+)\s*\}\}/g, "<$1>");
         if (!row?.includes(printed)) missing.push(`${rule}: ${messageId}: ${printed}`);
       }
@@ -342,7 +365,8 @@ describe("docs: TSDoc on every public export", () => {
   for (const name of Object.keys(presets)) {
     for (const extension of ["js", "d.ts"]) {
       it(`flat/${name}.${extension} documents \`${name}\` with a summary line`, () => {
-        const source = readFileSync(join(ROOT, "flat", `${name}.${extension}`), "utf8");
+        const file = name.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+        const source = readFileSync(join(ROOT, "flat", `${file}.${extension}`), "utf8");
         const declaration = extension === "js" ? `export const ${name} =` : `export declare const ${name}:`;
         const comment = source.match(new RegExp(`/\\*\\*\\n((?: \\*.*\\n)*?) \\*/\\n${declaration.replaceAll(" ", "\\s")}`));
         assert.ok(comment, `no TSDoc block directly above \`${declaration}\``);

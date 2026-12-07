@@ -26,7 +26,8 @@ const MAX_LINES = "max-lines-per-function";
 async function compose(...names) {
   const parts = [];
   for (const name of names) {
-    parts.push(...(await import(`../flat/${name}.js`))[name]);
+    const file = name.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+    parts.push(...(await import(`../flat/${file}.js`))[name]);
   }
   return parts;
 }
@@ -408,23 +409,134 @@ describe("convex: the preset through real ESLint, after base", () => {
   });
 });
 
-describe("README Lint a Convex backend: the example's overrides take effect", () => {
-  const FILE = "pass/convex/node_actions.ts";
-
-  it("node_actions.ts with handler (ctx, args) passes with the example", async () => {
-    const results = await lintWith(
+describe("convexNode and README Lint a Convex backend: no local adjustments needed", () => {
+  const NODE_ACTIONS = ["pass/convex/node_actions.ts", "pass/src/component/node_actions.ts"];
+  // Task fd-1: a component's convex.config.ts, schema.ts and validators.ts, names
+  // Convex requires, lint clean with no rule turned off.
+  const COMPONENT = [
+    "pass/src/component/convex.config.ts",
+    "pass/src/component/schema.ts",
+    "pass/src/component/validators.ts",
+  ];
+  /** @type {Results} */
+  let pass;
+  before(async () => {
+    pass = await lintWith(
       await readmeExample("Lint a Convex backend"),
-      ["convex/**/*.ts"],
+      ["convex/**/*.ts", "src/component/**/*.ts"],
       "pass",
     );
-    assertClean(results, FILE);
-    assert.ok(!results.has("pass/convex/_generated/api.ts"), "convex/_generated/ should be ignored");
   });
 
-  it("control: base and convex alone fail it on the file name and on args", async () => {
-    const results = await lintWith(await compose("base", "convex"), ["convex/**/*.ts"], "pass");
-    assertRules(results, FILE, ["unicorn/filename-case", "unicorn/prevent-abbreviations"]);
+  it("node_actions.ts with handler (ctx, args) passes in convex/ and src/component/", () => {
+    for (const file of NODE_ACTIONS) assertClean(pass, file);
   });
+
+  it("a component's convex.config.ts, schema.ts and validators.ts pass", () => {
+    for (const file of COMPONENT) assertClean(pass, file);
+  });
+
+  it("_generated/ is ignored in convex/ and src/component/", () => {
+    assert.ok(!pass.has("pass/convex/_generated/api.ts"), "convex/_generated/ should be ignored");
+    assert.ok(!pass.has("pass/src/component/_generated/api.ts"), "src/component/_generated/ should be ignored");
+  });
+
+  it("near-miss: a query in a component's validators.ts fails the convex-rules file rules", async () => {
+    const results = await lintWith(await compose("convexNode"), ["src/component/**/*.ts"], "fail");
+    assertRules(results, "fail/src/component/validators.ts", [
+      "convex-rules/namespace-separation",
+      "convex-rules/standard-filenames",
+    ]);
+  });
+
+  it("control: nodejs and convex alone fail node_actions.ts on the file name and on args", async () => {
+    const results = await lintWith(
+      await compose("nodejs", "convex"),
+      ["convex/**/*.ts", "src/component/**/*.ts"],
+      "pass",
+    );
+    for (const file of NODE_ACTIONS) {
+      assertRules(results, file, ["unicorn/filename-case", "unicorn/prevent-abbreviations"]);
+    }
+  });
+});
+
+describe("convexNode: Convex API names, null and sequential awaits", () => {
+  // Linted from convex-node/, a component package with convex/, src/component/,
+  // src/client/, src/react/ and a plain src/lib/.
+  /** @type {Results} */
+  let results;
+  before(async () => {
+    results = await lintWith(await compose("convexNode"), ["**/*.ts", "**/*.tsx"], "convex-node");
+  });
+
+  it("null, for...of with await, Doc, paginationOpts and numItems pass where Convex needs them", () => {
+    for (const file of [
+      "convex-node/convex/mutations.ts",
+      "convex-node/src/component/queries.ts",
+      "convex-node/src/client/index.ts",
+      "convex-node/src/react/counter-view.tsx",
+      "convex-node/src/lib/sequence.test.ts",
+    ]) {
+      assertClean(results, file);
+    }
+  });
+
+  it("every _generated/ folder is ignored, src/client/_generated/ included", () => {
+    assert.ok(!results.has("convex-node/src/client/_generated/_ignore.ts"));
+  });
+
+  it("near-miss: null in src/client/ still fails unicorn/no-null", () => {
+    assertRules(results, "convex-node/src/client/missing.ts", ["unicorn/no-null"]);
+  });
+
+  it("near-miss: Doc outside the Convex API folders still fails prevent-abbreviations", () => {
+    assertRules(results, "convex-node/src/lib/types.ts", ["unicorn/prevent-abbreviations"]);
+  });
+
+  it("near-miss: for...of in a plain source file still fails functional/no-loop-statements", () => {
+    assertRules(results, "convex-node/src/lib/sequence.ts", [LOOPS]);
+  });
+
+  it("near-miss: a while loop in a Convex function fails with the for...of hint", () => {
+    assertMessages(results, "convex-node/convex/internal_mutations.ts", [
+      `${RESTRICTED}: Unexpected loop. Use map or reduce, or for...of when each step must await the one before.`,
+    ]);
+  });
+});
+
+describe("language presets: numbers in templates, API comments, test globs, string spread", () => {
+  const PASS = ["pass/lib/api-comment.ts", "pass/lib/characters.ts", "pass/lib/number-template.ts"];
+  // `base` has no file-specific overrides, so it keeps the function length limit in tests.
+  const TESTS = ["pass/lib/forty-line.test.mts", "pass/lib/forty-line.test.tsx"];
+  const FAIL = ["fail/lib/nullish-template.ts", "fail/lib/spread-string.ts", "fail/lib/weak-comment.ts"];
+  for (const preset of ["base", "nodejs", "react", "nextjs", "convexNode"]) {
+    it(`${preset}: the clean files pass and each near-miss fails on one rule`, async () => {
+      const results = await lintFixtures([preset], [...PASS, ...TESTS, ...FAIL]);
+      for (const file of PASS) assertClean(results, file);
+      for (const file of TESTS) {
+        if (preset === "base") assertRules(results, file, [MAX_LINES]);
+        else assertClean(results, file);
+      }
+      assertRules(results, "fail/lib/nullish-template.ts", ["@typescript-eslint/restrict-template-expressions"]);
+      assertRules(results, "fail/lib/spread-string.ts", ["@typescript-eslint/no-misused-spread"]);
+      assertRules(results, "fail/lib/weak-comment.ts", ["write-good-comments/write-good-comments"]);
+    });
+  }
+});
+
+describe("nodejs and convexNode: PascalCase component functions in .tsx", () => {
+  for (const preset of ["nodejs", "convexNode"]) {
+    it(`${preset}: a component passes in .tsx; the same in .ts and a snake_case variable in .tsx fail`, async () => {
+      const results = await lintFixtures(
+        [preset],
+        ["pass/lib/counter-view.tsx", "fail/lib/counter-view.ts", "fail/lib/snake-view.tsx"],
+      );
+      assertClean(results, "pass/lib/counter-view.tsx");
+      assertRules(results, "fail/lib/counter-view.ts", [NAMING]);
+      assertRules(results, "fail/lib/snake-view.tsx", [NAMING]);
+    });
+  }
 });
 
 describe("README Enforce architecture boundaries: feature to feature fails, feature to shared passes", () => {

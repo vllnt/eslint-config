@@ -23,13 +23,15 @@ const manifest = JSON.parse(readFileSync(join("node_modules", PACKAGE, "package.
 const entries = Object.keys(manifest.exports)
   .filter((subpath) => subpath !== "./package.json")
   .map((subpath) => {
-    const name = subpath === "." ? "base" : subpath.slice(2);
-    return { name, specifier: subpath === "." ? PACKAGE : `${PACKAGE}/${name}` };
+    const file = subpath === "." ? "base" : subpath.slice(2);
+    // `./convex-node` exports `convexNode`.
+    const name = file.replaceAll(/-(\w)/g, (_, letter) => letter.toUpperCase());
+    return { name, specifier: subpath === "." ? PACKAGE : `${PACKAGE}/${file}` };
   });
 
 // Language presets lint TypeScript on their own. Additions, overlays and
 // `convex` are spread after `base`, and `ignores` before it, as in the README.
-const STANDALONE = new Set(["base", "nextjs", "nodejs", "react"]);
+const STANDALONE = new Set(["base", "convexNode", "nextjs", "nodejs", "react"]);
 
 const CLEAN = "export const sum = (left: number, right: number): number => left + right;\n";
 const ANY = "export const value: any = 1;\n";
@@ -59,12 +61,31 @@ const SAMPLES = {
     fail: { "fail/convex/badName.ts": CLEAN },
     rule: "convex-rules/snake-case-filenames",
   },
+  convexNode: {
+    clean: { "convex/_generated/any.ts": ANY, "convex/node_actions.ts": CLEAN },
+    fail: { "fail/convex/badName.ts": CLEAN },
+    rule: "convex-rules/snake-case-filenames",
+  },
   ignores: { clean: { "coverage/any.ts": ANY } },
   playwright: { clean: { "tests/e2e/loop.spec.ts": LOOP } },
   turbo: { fail: { "fail/env.ts": "export const mode = process.env.MODE;\n" }, rule: "turbo/no-undeclared-env-vars" },
 };
 
-const TSCONFIG = { compilerOptions: { noEmit: true, skipLibCheck: true, strict: true }, include: ["**/*.ts"] };
+// The checking flags of the @vllnt/typescript base tsconfig, which `vllnt/foundation-tsconfig` requires.
+const TSCONFIG = {
+  compilerOptions: {
+    exactOptionalPropertyTypes: true,
+    isolatedModules: true,
+    noEmit: true,
+    noFallthroughCasesInSwitch: true,
+    noImplicitOverride: true,
+    noImplicitReturns: true,
+    noUncheckedIndexedAccess: true,
+    skipLibCheck: true,
+    strict: true,
+  },
+  include: ["**/*.ts"],
+};
 
 /** @param {string} path @param {string} text */
 function write(path, text) {

@@ -6,7 +6,7 @@ Thanks for your interest in contributing! This guide covers how to get started.
 
 1. Fork and clone the repo
 2. Install dependencies: `pnpm install`
-3. Run tests: `pnpm test` (type check, ESLint 9 and 10 runs, docs and script tests)
+3. Run tests: `pnpm test` (type check, self-lint, ESLint 9 and 10 runs, docs and script tests)
 4. Run `pnpm test:package`: it installs the packed tarball in a clean project, as CI does on every pull request and the publish workflow does before every publish
 
 ## Development
@@ -27,12 +27,16 @@ flat/           ← shipped code (included in npm tarball)
   ignores.js    ← Shared ignores list
   convex-plugin.js    ← convex-rules ESLint plugin
   convex-rules/       ← 7 custom Convex lint rules
+  convex-node.js      ← full Convex preset
+  vllnt-plugin.js     ← vllnt ESLint plugin (require-disable-reason, foundation-tsconfig)
+  vllnt-rules/        ← the vllnt rules
   core/               ← shared config fragments
 tests/
   smoke.test.js ← export/shape/hygiene tests (node:test)
   lint-behavior.test.js ← real ESLint runs over tests/fixtures/lint (node:test)
   eslint.js ← the ESLint under test: 9 by default, 10 with LINT_ESLINT=eslint10
   convex-rules.test.js ← custom Convex rule tests (RuleTester)
+  vllnt-rules.test.js ← vllnt rules and unused-directive errors through real ESLint
   package-contents.test.js ← npm tarball ships the docs (README, llms.txt, CHANGELOG) and no contributor files
   docs.test.js ← README sections and order, examples, API and errors tables, footer, llms.txt, metadata and TSDoc
 scripts/
@@ -41,6 +45,8 @@ scripts/
   check-package-contents.sh ← tarball allowlist and denylist check run before publish
   test-check-package-contents.sh ← tests for check-package-contents.sh (`pnpm test:scripts`)
 tsconfig.json ← `pnpm typecheck` config for tests/*.js and scripts/*.mjs (not shipped)
+eslint.config.js ← `pnpm lint`: flat/ linted with the package's own nodejs preset
+tsconfig.eslint.json, tsconfig.eslint-types.json ← type information for `pnpm lint`
 ```
 
 ### Adding a New Preset

@@ -4,37 +4,37 @@
 
 /** Convex factory function names that create registered functions. */
 export const CONVEX_FACTORIES = new Set([
-  'query',
-  'mutation',
-  'action',
-  'internalQuery',
-  'internalMutation',
-  'internalAction',
-])
+  "query",
+  "mutation",
+  "action",
+  "internalQuery",
+  "internalMutation",
+  "internalAction",
+]);
 
 /** Standard filenames allowed to contain Convex factory exports. */
 export const STANDARD_CONVEX_FILENAMES = new Set([
-  'queries.ts',
-  'mutations.ts',
-  'actions.ts',
-  'internal_mutations.ts',
-  'node_actions.ts',
-])
+  "queries.ts",
+  "mutations.ts",
+  "actions.ts",
+  "internal_mutations.ts",
+  "node_actions.ts",
+]);
 
 /**
  * Check if a CallExpression node is a Convex factory call.
  * Handles direct calls: query({...}), mutation({...}), etc.
  *
  * @param {import("eslint").Rule.Node} node
- * @returns {{ factoryType: string } | null}
+ * @returns {{ factoryType: string } | undefined}
  */
 export function getConvexFactory(node) {
-  if (node.type !== 'CallExpression') return null
-  const callee = node.callee
-  if (callee.type === 'Identifier' && CONVEX_FACTORIES.has(callee.name)) {
-    return { factoryType: callee.name }
+  if (node.type !== "CallExpression") return;
+  const callee = node.callee;
+  if (callee.type === "Identifier" && CONVEX_FACTORIES.has(callee.name)) {
+    return { factoryType: callee.name };
   }
-  return null
+  return;
 }
 
 /**
@@ -42,7 +42,7 @@ export function getConvexFactory(node) {
  * @returns {string}
  */
 export function getBasename(filePath) {
-  return filePath.split('/').pop() ?? filePath
+  return filePath.split("/").pop() ?? filePath;
 }
 
 /**
@@ -51,7 +51,10 @@ export function getBasename(filePath) {
  */
 export function getFilename(context) {
   // ESLint reports native separators; normalise so Windows paths match the same checks.
-  return (context.physicalFilename ?? context.filename ?? '').replaceAll('\\', '/')
+  return (context.physicalFilename ?? context.filename ?? "").replaceAll(
+    "\\",
+    "/",
+  );
 }
 
 /**
@@ -59,5 +62,5 @@ export function getFilename(context) {
  * @returns {boolean}
  */
 export function isTestFile(filePath) {
-  return filePath.includes('.test.ts') || filePath.includes('/testing/')
+  return filePath.includes(".test.ts") || filePath.includes("/testing/");
 }
