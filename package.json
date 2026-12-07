@@ -61,7 +61,7 @@
     "test": "pnpm check:agents && pnpm typecheck && pnpm lint && node --test tests/*.test.js && pnpm test:eslint10 && pnpm test:scripts",
     "check:agents": "node -e \"const f=require('node:fs');if(!f.existsSync('AGENTS.md')||f.existsSync('CLAUDE.md')||f.existsSync('.claude'))process.exit(1)\"",
     "lint": "eslint .",
-    "test:eslint10": "LINT_ESLINT=eslint10 node --test tests/smoke.test.js tests/lint-behavior.test.js tests/convex-rules.test.js",
+    "test:eslint10": "LINT_ESLINT=eslint10 node --test tests/smoke.test.js tests/lint-behavior.test.js tests/convex-rules.test.js tests/vllnt-rules.test.js",
     "test:package": "bash scripts/test-package.sh",
     "test:scripts": "bash scripts/test-check-package-contents.sh",
     "typecheck": "tsc -p tsconfig.json"

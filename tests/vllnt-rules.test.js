@@ -56,11 +56,32 @@ describe("vllnt/require-disable-reason: a disable comment names its rules and gi
       ]);
       assert.deepEqual(results.get("pass/lib/disable-with-reason.ts"), []);
       assert.deepEqual(results.get("fail/lib/disable-without-reason.ts"), [
-        "vllnt/require-disable-reason: `eslint-disable-next-line no-console` gives no reason. Add one after ` -- `: `eslint-disable-next-line no-console -- <why this case is safe>`.",
+        "vllnt/require-disable-reason: `eslint-disable-next-line no-console` gives no reason (it needs at least one letter). Add one after ` -- `: `eslint-disable-next-line no-console -- <why this case is safe>`.",
       ]);
       assert.deepEqual(results.get("fail/lib/disable-every-rule.ts"), [
         "vllnt/require-disable-reason: `eslint-disable-next-line` turns off every rule. Name the rules and give a reason: `eslint-disable-next-line <rule> -- <why this case is safe>`.",
         "unicorn/no-abusive-eslint-disable: Specify the rules you want to disable.",
+      ]);
+    });
+  }
+
+  for (const [file, name] of LANGUAGE_PRESETS) {
+    it(`${name}: no way around it: inline rule configs, disabling a vllnt rule, a reason without letters`, async () => {
+      const results = await lint(await preset(file, name), LINT_DIR, [
+        "fail/lib/inline-config-off.ts",
+        "fail/lib/disable-guard.ts",
+        "fail/lib/disable-reason-no-letter.ts",
+      ]);
+      // inline-config-off.ts turns no-debugger off with a reason; the debugger statement must not pass silently.
+      assert.deepEqual(results.get("fail/lib/inline-config-off.ts"), [
+        "vllnt/require-disable-reason: Inline rule configs are not allowed: they change a rule for the whole file with no reason. Use `eslint-disable-next-line <rule> -- <why this case is safe>`, or change eslint.config.",
+      ]);
+      // disable-guard.ts turns the guard off with a reason, then disables no-console with none.
+      assert.deepEqual(results.get("fail/lib/disable-guard.ts"), [
+        "vllnt/require-disable-reason: `eslint-disable vllnt/require-disable-reason` turns off a foundation guard. The `vllnt/*` rules cannot be disabled in code; fix the code, or change the preset if the rule is wrong.",
+      ]);
+      assert.deepEqual(results.get("fail/lib/disable-reason-no-letter.ts"), [
+        "vllnt/require-disable-reason: `eslint-disable-next-line no-console` gives no reason (it needs at least one letter). Add one after ` -- `: `eslint-disable-next-line no-console -- <why this case is safe>`.",
       ]);
     });
   }
@@ -97,6 +118,7 @@ describe("linterOptions: unused disable comments and inline configs are errors",
       );
       assert.deepEqual(found, [
         "fail/lib/unused-disable.ts: null: 2: Unused eslint-disable directive (no problems were reported from 'no-console').",
+        "fail/lib/unused-inline-config.ts: vllnt/require-disable-reason: 2: Inline rule configs are not allowed: they change a rule for the whole file with no reason. Use `eslint-disable-next-line <rule> -- <why this case is safe>`, or change eslint.config.",
         "fail/lib/unused-inline-config.ts: null: 2: Unused inline config ('no-console' is already configured to 'error').",
       ]);
     });

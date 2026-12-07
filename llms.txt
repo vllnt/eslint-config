@@ -68,8 +68,8 @@ in a `tsconfig.json` or ignored. Without the `ignores` entry, `eslint .` fails w
 
 Every language preset (`base`, `nodejs`, `react`, `nextjs`, `convexNode`) requires each
 `eslint-disable` comment to name its rules and give a reason after ` -- `
-(`vllnt/require-disable-reason`), reports unused disable comments and inline configs as
-errors, and, with type information, reports each checking flag of the `@vllnt/typescript`
+(`vllnt/require-disable-reason`, which also bans inline rule configs and disable comments that
+name a `vllnt/*` rule), reports unused disable comments and inline configs as errors, and, with type information, reports each checking flag of the `@vllnt/typescript`
 base tsconfig that the TypeScript program turns off (`vllnt/foundation-tsconfig`).
 
 ## Errors and limits
