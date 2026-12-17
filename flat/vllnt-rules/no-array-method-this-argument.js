@@ -10,9 +10,12 @@
  * shape, and unicorn's fix deletes their callback. With type information, this
  * rule reports only when the argument fills a parameter named `thisArg`, as in
  * the TypeScript library types of arrays, typed arrays and `Array.from`, or
- * when the receiver is `any`. Without type information it reports what unicorn
- * reports. It never fixes the code: it suggests removing the argument.
+ * when the method is `any`, so no signature can say. Without type information
+ * it reports what unicorn reports. It never fixes the code: it suggests
+ * removing the argument.
  */
+
+import ts from "typescript";
 
 const METHODS = new Set([
   "every",
@@ -27,6 +30,40 @@ const METHODS = new Set([
   "some",
 ]);
 const STATIC_METHODS = new Set(["from", "fromAsync"]);
+
+// Callees that are not arrays, such as lodash and React.Children (unicorn's list).
+const IGNORED_CALLEES = new Set([
+  "$.map",
+  "Children.forEach",
+  "Children.map",
+  "R.filter",
+  "R.find",
+  "R.findIndex",
+  "R.findLast",
+  "R.findLastIndex",
+  "R.forEach",
+  "R.map",
+  "React.Children.forEach",
+  "React.Children.map",
+  "Vue.filter",
+  "jQuery.map",
+  ...["_", "lodash", "underscore"].flatMap((library) =>
+    [
+      "every",
+      "filter",
+      "find",
+      "findIndex",
+      "findLast",
+      "findLastIndex",
+      "map",
+      "some",
+    ].map((method) => `${library}.${method}`),
+  ),
+  "_.flatMap",
+  "_.forEach",
+  "lodash.flatMap",
+  "lodash.forEach",
+]);
 
 // Arguments that cannot be a callback, or that seldom are (unicorn's list).
 const NOT_A_FUNCTION = new Set([
@@ -74,6 +111,21 @@ function isNotAFunction(node) {
 }
 
 /**
+ * A callee's dotted name (`React.Children.map`), or undefined when a part
+ * is not a plain name.
+ *
+ * @param {CallNode["callee"]} node
+ * @returns {string | undefined}
+ */
+function dottedName(node) {
+  if (node.type === "Identifier") return node.name;
+  if (node.type !== "MemberExpression" || node.computed) return;
+  if (node.property.type !== "Identifier") return;
+  const object = dottedName(/** @type {CallNode["callee"]} */ (node.object));
+  return object === undefined ? undefined : `${object}.${node.property.name}`;
+}
+
+/**
  * The argument position a `this` argument would take in this call, if any.
  *
  * @param {CallNode} node
@@ -83,15 +135,20 @@ function candidate(node) {
   const { arguments: callArguments, callee, optional } = node;
   if (callee.type !== "MemberExpression" || callee.computed || optional) return;
   if (callee.property.type !== "Identifier") return;
+  // A spread hides which argument lands where.
+  if (callArguments.some(({ type }) => type === "SpreadElement")) return;
   const name = callee.property.name;
   const isArray =
-    callee.object.type === "Identifier" && callee.object.name === "Array";
+    callee.object.type === "Identifier" &&
+    callee.object.name === "Array" &&
+    !callee.optional;
   if (isArray && STATIC_METHODS.has(name) && callArguments.length === 3) {
     return isNotAFunction(callArguments[1])
       ? undefined
       : { index: 2, method: `Array.${name}()` };
   }
   if (!METHODS.has(name) || callArguments.length !== 2) return;
+  if (IGNORED_CALLEES.has(dottedName(callee) ?? "")) return;
   return isNotAFunction(callArguments[0])
     ? undefined
     : { index: 1, method: `.${name}()` };
@@ -99,7 +156,8 @@ function candidate(node) {
 
 /**
  * With type information: the argument fills a `thisArg` parameter, or the
- * receiver is `any`, so no signature can say.
+ * method is `any` (an `any` receiver, or an `any` member), so no signature
+ * can say.
  *
  * @param {TypedServices} services
  * @param {CallNode} node
@@ -113,9 +171,45 @@ function fillsThisArgument(services, node, index) {
   );
   const parameter = checker.getResolvedSignature(call)?.getParameters()[index];
   if (parameter) return parameter.getName() === "thisArg";
-  if (node.callee.type !== "MemberExpression") return false;
-  const receiver = services.esTreeNodeToTSNodeMap.get(node.callee.object);
-  return checker.typeToString(checker.getTypeAtLocation(receiver)) === "any";
+  const method = checker.getTypeAtLocation(
+    services.esTreeNodeToTSNodeMap.get(node.callee),
+  );
+  const type = checker.getBaseConstraintOfType(method) ?? method;
+  return (type.flags & ts.TypeFlags.Any) !== 0;
+}
+
+/** @typedef {import("eslint").AST.Token} Token */
+
+/**
+ * The first and last token of the outermost parentheses around a node, or
+ * the node itself when it has none.
+ *
+ * @param {import("eslint").SourceCode} sourceCode
+ * @param {Token | Argument} first
+ * @param {Token | Argument} last
+ * @returns {[Token | Argument, Token | Argument]}
+ */
+function outermost(sourceCode, first, last) {
+  const before = /** @type {Token | null} */ (sourceCode.getTokenBefore(first));
+  const after = /** @type {Token | null} */ (sourceCode.getTokenAfter(last));
+  return before?.value === "(" && after?.value === ")"
+    ? outermost(sourceCode, before, after)
+    : [first, last];
+}
+
+/**
+ * The range that removes an argument after the first: from the comma before
+ * it to its outermost closing parenthesis, keeping comments before the comma.
+ *
+ * @param {import("eslint").SourceCode} sourceCode
+ * @param {Argument} argument
+ * @returns {[number, number] | undefined}
+ */
+function removalRange(sourceCode, argument) {
+  const [first, last] = outermost(sourceCode, argument, argument);
+  const comma = /** @type {Token | null} */ (sourceCode.getTokenBefore(first));
+  if (comma?.value !== "," || !last.range) return;
+  return [comma.range[0], last.range[1]];
 }
 
 /**
@@ -125,12 +219,9 @@ function fillsThisArgument(services, node, index) {
  */
 function report(context, node, found) {
   const argument = node.arguments[found.index];
-  const previous = node.arguments[found.index - 1];
-  if (!argument?.range || !previous?.range) return;
-  const range = /** @type {[number, number]} */ ([
-    previous.range[1],
-    argument.range[1],
-  ]);
+  if (!argument) return;
+  const range = removalRange(context.sourceCode, argument);
+  if (!range) return;
   context.report({
     data: { method: found.method },
     messageId: "thisArgument",

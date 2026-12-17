@@ -1,8 +1,11 @@
 /**
- * The `vllnt` ESLint plugin: rules that keep a project on the strict
- * foundation (`@vllnt/eslint-config` and `@vllnt/typescript`).
+ * The `vllnt` ESLint plugin: the foundation guards that keep a project on
+ * `@vllnt/eslint-config` and `@vllnt/typescript` (turned on by
+ * `core/foundation.js`), and rules that replace an upstream rule
+ * (`no-array-method-this-argument`, turned on by `core/unicorn.js`).
  *
  * Bundled with @vllnt/eslint-config and turned on by every language preset.
+ * No `vllnt/*` rule can be disabled in code.
  */
 
 import foundationTsconfig from "./vllnt-rules/foundation-tsconfig.js";

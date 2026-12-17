@@ -63,7 +63,7 @@ tsconfig.eslint.json, tsconfig.eslint-types.json ← type information for `pnpm 
 - Config fragments live in `flat/core/{name}.js` and are composed into presets
 - `flat/index.js` is the barrel that re-exports all presets
 - Custom Convex rules live in `flat/convex-rules/` and are bundled via `flat/convex-plugin.js`
-- Foundation rules (`vllnt/*`) live in `flat/vllnt-rules/`, are bundled via `flat/vllnt-plugin.js` and turned on by `flat/core/foundation.js` in every language preset
+- The `vllnt/*` rules live in `flat/vllnt-rules/` and are bundled via `flat/vllnt-plugin.js`. `flat/core/foundation.js` turns on the foundation guards (`vllnt/require-disable-reason`, `vllnt/foundation-tsconfig`) and `flat/core/unicorn.js` turns on `vllnt/no-array-method-this-argument`, in every language preset. No `vllnt/*` rule can be disabled in code: `vllnt/require-disable-reason` refuses a disable comment that names one
 - Shipped code passes `pnpm lint`; a needed `eslint-disable` names its rules and gives a reason after ` -- `
 - Tests use `node:test` (no external test runner)
 - Every `tests/*.js` and `scripts/*.mjs` file starts with `// @ts-check`; `tsconfig.json` keeps `checkJs` off so the shipped `flat/` sources the tests import are not type-checked; a smoke test fails on any file in its `include` list without that first line

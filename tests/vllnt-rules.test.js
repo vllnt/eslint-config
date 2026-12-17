@@ -326,6 +326,131 @@ describe("vllnt/no-array-method-this-argument: only a real array method gets a `
     );
   });
 
+  /**
+   * Lints `code` without type information, with one plugin's rule.
+   * @param {"unicorn" | "vllnt"} plugin
+   * @param {string} code
+   */
+  async function lintUntyped(plugin, code) {
+    const eslint = new ESLint({
+      cwd: LINT_DIR,
+      overrideConfig: [
+        {
+          files: ["**/*.ts"],
+          languageOptions: { parser: tseslint.parser },
+          plugins:
+            plugin === "vllnt"
+              ? { vllnt: vllntPlugin }
+              : { unicorn: unicornPlugin },
+          rules: { [`${plugin}/no-array-method-this-argument`]: "error" },
+        },
+      ],
+      overrideConfigFile: true,
+    });
+    const [result] = await eslint.lintText(code, { filePath: "untyped.ts" });
+    return result?.messages ?? [];
+  }
+
+  /** @param {string} code The code after applying the first suggestion. */
+  async function suggested(code) {
+    const [message] = await lintUntyped("vllnt", code);
+    const fix = message?.suggestions?.[0]?.fix;
+    assert.ok(fix, `no suggestion for ${code}`);
+    return code.slice(0, fix.range[0]) + fix.text + code.slice(fix.range[1]);
+  }
+
+  it("the suggestion removes the argument with its parentheses and keeps comments before the comma", async () => {
+    assert.equal(
+      await suggested("[1].map(((x) => x), {});"),
+      "[1].map(((x) => x));",
+    );
+    assert.equal(
+      await suggested("[1].map((x) => x, ({}));"),
+      "[1].map((x) => x);",
+    );
+    assert.equal(
+      await suggested("[1].map((x) => x, (({})));"),
+      "[1].map((x) => x);",
+    );
+    assert.equal(
+      await suggested("Array.from([1, 2], (fn), scale);"),
+      "Array.from([1, 2], (fn));",
+    );
+    assert.equal(
+      await suggested("[1].map((x) => x /* keep */, {});"),
+      "[1].map((x) => x /* keep */);",
+    );
+  });
+
+  it("never fixes code: it only suggests", () => {
+    const rule = vllntPlugin.rules["no-array-method-this-argument"];
+    assert.equal(rule.meta?.fixable, undefined);
+    assert.equal(rule.meta?.hasSuggestions, true);
+  });
+
+  it("without type information it reports exactly what unicorn reports", async () => {
+    for (const [code, count] of /** @type {const} */ ([
+      ["items.map(callback, context);", 1],
+      ["Array.from(items, callback, context);", 1],
+      ["items.map(...rest, context);", 0],
+      ["items.map(callback, ...rest);", 0],
+      ["Array.from(...rest, callback, context);", 0],
+      ["_.map(items, callback);", 0],
+      ["lodash.forEach(items, callback);", 0],
+      ["React.Children.map(children, callback);", 0],
+      ["Children.forEach(children, callback);", 0],
+      ["$.map(items, callback);", 0],
+      ["R.filter(predicate, items);", 0],
+      ["Vue.filter(name, callback);", 0],
+      ["Array?.from(items, callback, context);", 0],
+    ])) {
+      assert.equal(
+        (await lintUntyped("vllnt", code)).length,
+        count,
+        `vllnt: ${code}`,
+      );
+      assert.equal(
+        (await lintUntyped("unicorn", code)).length,
+        count,
+        `unicorn: ${code}`,
+      );
+    }
+  });
+
+  it("with types, a spread argument passes and an `any` method fails", async () => {
+    /** @type {import("eslint").Linter.Config[]} */
+    const config = [
+      {
+        files: ["**/*.ts"],
+        languageOptions: {
+          parser: tseslint.parser,
+          parserOptions: { projectService: true, tsconfigRootDir: LINT_DIR },
+        },
+        plugins: { vllnt: vllntPlugin },
+        rules: { "vllnt/no-array-method-this-argument": "error" },
+      },
+    ];
+    const results = await lint(config, LINT_DIR, [
+      "pass/lib/spread-arguments.ts",
+      "fail/lib/any-member-this-argument.ts",
+    ]);
+    assert.deepEqual(results.get("pass/lib/spread-arguments.ts"), []);
+    assert.deepEqual(results.get("fail/lib/any-member-this-argument.ts"), [
+      THIS_ARGUMENT(".map()"),
+    ]);
+  });
+
+  for (const [file, name] of LANGUAGE_PRESETS) {
+    it(`${name}: a disable comment cannot turn it off, like every vllnt rule`, async () => {
+      const results = await lint(await preset(file, name), LINT_DIR, [
+        "fail/lib/disable-this-argument.ts",
+      ]);
+      assert.deepEqual(results.get("fail/lib/disable-this-argument.ts"), [
+        "vllnt/require-disable-reason: `eslint-disable-next-line vllnt/no-array-method-this-argument` turns off a foundation guard. The `vllnt/*` rules cannot be disabled in code; fix the code, or change the preset if the rule is wrong.",
+      ]);
+    });
+  }
+
   for (const [file, name] of LANGUAGE_PRESETS) {
     it(`${name}: turns unicorn/no-array-method-this-argument off`, async () => {
       const eslint = new ESLint({
