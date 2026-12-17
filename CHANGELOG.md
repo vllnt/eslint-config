@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Changed
 
+- `vllnt/no-array-method-this-argument` replaces `unicorn/no-array-method-this-argument` in `base`, `nodejs`, `react`, `nextjs` and `convexNode`. Unicorn's rule reads no types, so it reported every two-argument call of a method named like an array method, including data-first calls such as `Effect.forEach(items, callback)`, `Option.map(option, callback)` and `Stream.filter(stream, predicate)`, and its `--fix` deleted their callback. With type information the new rule reports only an argument that fills a `thisArg` parameter (arrays, typed arrays, `Array.from`, `Array.fromAsync`) or any such call on an `any` receiver; without type information it reports what Unicorn reported. It suggests removing the argument and never fixes code automatically. A project that turned `unicorn/no-array-method-this-argument` off for data-first code can delete that override; a disable comment that named the Unicorn rule now hides nothing, so `reportUnusedDisableDirectives` reports it: delete it.
+
 - Internal: this repository's pnpm overrides move `cross-spawn` to 7.1.2 (GHSA-w3gc-668g-rf8f) and `minimatch` 11.x to 11.0.10 (GHSA-3924-r96c-gp9w) in its own dev and CI installs. Overrides do not reach consumers, and the published presets are unchanged.
 
 ## [2.4.0] - 2026-12-07

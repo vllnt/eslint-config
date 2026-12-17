@@ -6,6 +6,7 @@
  */
 
 import foundationTsconfig from "./vllnt-rules/foundation-tsconfig.js";
+import noArrayMethodThisArgument from "./vllnt-rules/no-array-method-this-argument.js";
 import requireDisableReason from "./vllnt-rules/require-disable-reason.js";
 
 const plugin = {
@@ -15,6 +16,7 @@ const plugin = {
   },
   rules: {
     "foundation-tsconfig": foundationTsconfig,
+    "no-array-method-this-argument": noArrayMethodThisArgument,
     "require-disable-reason": requireDisableReason,
   },
 };

@@ -25,7 +25,7 @@ flat/           ← shipped code (included in npm tarball)
   convex-plugin.js    ← convex-rules ESLint plugin
   convex-rules/       ← 7 custom Convex lint rules
   vllnt-plugin.js     ← vllnt ESLint plugin (on in every language preset)
-  vllnt-rules/        ← require-disable-reason, foundation-tsconfig
+  vllnt-rules/        ← require-disable-reason, foundation-tsconfig, no-array-method-this-argument
   core/               ← shared config fragments
 tests/
   smoke.test.js ← export/shape/hygiene tests (node:test)

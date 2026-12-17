@@ -1,5 +1,7 @@
 import unicornPlugin from "eslint-plugin-unicorn";
 
+import vllntPlugin from "../vllnt-plugin.js";
+
 // Exported so the Convex adjustments in `convexNode` add `args` to the same list.
 export const preventAbbreviationsOptions = {
   extendDefaultReplacements: true,
@@ -27,6 +29,7 @@ export const preventAbbreviationsOptions = {
 export const unicornConfig = {
   plugins: {
     unicorn: unicornPlugin,
+    vllnt: vllntPlugin,
   },
   rules: {
     "no-negated-condition": "off",
@@ -47,7 +50,10 @@ export const unicornConfig = {
     "unicorn/no-abusive-eslint-disable": "error",
     "unicorn/no-array-callback-reference": "off",
     "unicorn/no-array-for-each": "off",
-    "unicorn/no-array-method-this-argument": "error",
+    // `unicorn/no-array-method-this-argument` is left out: it reads no types,
+    // reports data-first calls (`Effect.forEach(items, callback)`), and its
+    // fix deletes their callback. `vllnt/no-array-method-this-argument`
+    // reports the same mistake, and uses types to skip those calls.
     "unicorn/no-array-push-push": "error",
     "unicorn/no-array-reduce": "off",
     "unicorn/no-await-expression-member": "error",
@@ -142,6 +148,7 @@ export const unicornConfig = {
     "unicorn/template-indent": "error",
     "unicorn/text-encoding-identifier-case": "error",
     "unicorn/throw-new-error": "error",
+    "vllnt/no-array-method-this-argument": "error",
   },
 };
 
