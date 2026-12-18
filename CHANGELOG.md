@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-18
+
 ### Changed
 
 - `vllnt/no-array-method-this-argument` replaces `unicorn/no-array-method-this-argument` in `base`, `nodejs`, `react`, `nextjs` and `convexNode`. Unicorn's rule reads no types, so it reported every two-argument call of a method named like an array method, including data-first calls such as `Effect.forEach(items, callback)`, `Option.map(option, callback)` and `Stream.filter(stream, predicate)`, and its `--fix` deleted their callback. With type information the new rule reports only an argument that fills a `thisArg` parameter (arrays, typed arrays, `Array.from`, `Array.fromAsync`) or any such call whose method is `any`; without type information it reports what Unicorn reported, with Unicorn's exceptions (spread arguments, `Array?.from`, and lodash, underscore, Ramda, jQuery, `React.Children` and `Vue.filter` calls). It suggests removing the argument, parentheses included, and never fixes code automatically. A project that turned `unicorn/no-array-method-this-argument` off for data-first code can delete that override; a disable comment that named the Unicorn rule now hides nothing, so `reportUnusedDisableDirectives` reports it: delete it.
@@ -198,6 +200,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Smoke tests with 43 assertions
 - CI/CD with GitHub Actions (test + canary publish + release)
 
+[2.5.0]: https://github.com/vllnt/eslint-config/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/vllnt/eslint-config/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/vllnt/eslint-config/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/vllnt/eslint-config/compare/v2.1.0...v2.2.0
